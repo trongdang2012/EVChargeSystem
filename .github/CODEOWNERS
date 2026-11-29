@@ -1,0 +1,15 @@
+# Thay @username bằng tài khoản GitHub thật của từng người.
+# Người sở hữu thư mục sẽ tự động được yêu cầu review khi PR đụng tới thư mục đó.
+/src/BuildingBlocks/            @TRONG_USERNAME
+/src/Gateway/                   @TRONG_USERNAME
+/src/Services/Auth/             @TRONG_USERNAME
+/src/Services/User/             @TRONG_USERNAME
+/src/Services/Report/           @TRONG_USERNAME
+/src/Services/Notification/     @TRONG_USERNAME
+/src/Services/Station/          @CHI_USERNAME
+/src/Services/Device/           @CHI_USERNAME
+/src/Services/Reservation/      @KHAI_USERNAME
+/src/Services/Session/          @KHAI_USERNAME
+/src/Services/Tariff/           @PHI_USERNAME
+/src/Services/Billing/          @PHI_USERNAME
+/src/Services/Payment/          @PHI_USERNAME

@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/EVCharge.Shared/EVCharge.Shared.csproj" />
+  </Folder>
+  <Folder Name="/Gateway/">
+    <Project Path="src/Gateway/EVCharge.Gateway/EVCharge.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/Services/">
+    <Project Path="src/Services/Auth/EVCharge.Auth.csproj" />
+    <Project Path="src/Services/User/EVCharge.User.csproj" />
+    <Project Path="src/Services/Station/EVCharge.Station.csproj" />
+    <Project Path="src/Services/Device/EVCharge.Device.csproj" />
+    <Project Path="src/Services/Reservation/EVCharge.Reservation.csproj" />
+    <Project Path="src/Services/Session/EVCharge.Session.csproj" />
+    <Project Path="src/Services/Tariff/EVCharge.Tariff.csproj" />
+    <Project Path="src/Services/Billing/EVCharge.Billing.csproj" />
+    <Project Path="src/Services/Payment/EVCharge.Payment.csproj" />
+    <Project Path="src/Services/Report/EVCharge.Report.csproj" />
+    <Project Path="src/Services/Notification/EVCharge.Notification.csproj" />
+  </Folder>
+</Solution>

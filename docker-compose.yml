@@ -1,0 +1,18 @@
+# Hạ tầng dùng chung (chưa bắt buộc ở giai đoạn bộ khung).
+# Chạy:  docker compose up -d
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # UI quản trị: http://localhost:15672 (guest/guest)
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: evcharge_dev
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+volumes:
+  mysql_data:

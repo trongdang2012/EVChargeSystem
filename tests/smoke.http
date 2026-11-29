@@ -1,0 +1,34 @@
+# Dùng với VS Code (REST Client), Rider hoặc Visual Studio. Chạy Gateway + Auth + 1 dịch vụ khác trước.
+@host = http://localhost:5100
+
+### 1. Gateway sống?
+GET {{host}}/health
+
+### 2. Đăng ký khách hàng
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "hoTen": "Nguyễn Văn A", "email": "a@example.com", "soDienThoai": "0912345678", "matKhau": "Matkhau@123" }
+
+### 3. Đăng nhập -> copy accessToken
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "tenDangNhap": "a@example.com", "matKhau": "Matkhau@123" }
+
+### 4. Gọi dịch vụ KHÁC qua Gateway, KHÔNG có token -> 401
+GET {{host}}/api/v1/stations/secure-ping
+
+### 5. Cùng điểm cuối, CÓ token -> 200 (chứng minh JWT dùng chung giữa các dịch vụ)
+GET {{host}}/api/v1/stations/secure-ping
+Authorization: Bearer PASTE_ACCESS_TOKEN_HERE
+
+### 6. Khách hàng gọi API của quản trị -> 403
+GET {{host}}/api/v1/auth/admin-ping
+Authorization: Bearer PASTE_ACCESS_TOKEN_HERE
+
+### 7. Đăng nhập admin (dev) rồi gọi lại /auth/admin-ping -> 200
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "tenDangNhap": "admin@evcharge.local", "matKhau": "Admin@12345" }

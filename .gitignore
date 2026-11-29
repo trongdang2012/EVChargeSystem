@@ -1,0 +1,19 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.db
+*.db-shm
+*.db-wal
+TestResults/
+publish/
+
+## Secrets & local config (KHÔNG commit)
+appsettings.Local.json
+*.pem
+.env
