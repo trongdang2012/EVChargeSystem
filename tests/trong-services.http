@@ -1,0 +1,90 @@
+# Kiểm thử 4 dịch vụ của Trọng qua Gateway (:5100)
+# Chạy trước: Gateway + Auth + User + Report + Notification
+@host = http://localhost:5100
+
+### 1. Đăng nhập Admin (lấy adminToken)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "tenDangNhap": "admin@evcharge.local", "matKhau": "Admin@12345" }
+
+### 2. Đăng ký khách hàng mới (tự tạo hồ sơ bên User Service)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "hoTen": "Nguyễn Văn A",
+  "email": "a@example.com",
+  "soDienThoai": "0912345678",
+  "matKhau": "Matkhau@123"
+}
+
+### 3. Đăng nhập khách hàng (lấy customerToken)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "tenDangNhap": "a@example.com", "matKhau": "Matkhau@123" }
+
+### 4. Xem & cập nhật hồ sơ cá nhân
+GET {{host}}/api/v1/users/3/profile
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+
+###
+PUT {{host}}/api/v1/users/3/profile
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "hoTen": "Nguyễn Văn An",
+  "soDienThoai": "0912345678",
+  "diaChi": "Quy Nhơn, Gia Lai",
+  "ngaySinh": "2000-05-10"
+}
+
+### 5. Thêm phương tiện cho khách hàng
+POST {{host}}/api/v1/users/3/vehicles
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "bienSo": "81A-123.45",
+  "hangXe": "VinFast",
+  "dongXe": "VF 8",
+  "dungLuongPin": 87.7,
+  "maLoaiDauSac": 1
+}
+
+### 6. Quản trị viên xem danh sách người dùng
+GET {{host}}/api/v1/users?page=1&pageSize=20
+Authorization: Bearer PASTE_ADMIN_TOKEN
+
+### 7. Ghi nhận sự kiện báo cáo & xem thống kê doanh thu
+POST {{host}}/api/v1/reports/events
+Authorization: Bearer PASTE_ADMIN_TOKEN
+Content-Type: application/json
+
+{
+  "loaiSuKien": "THANH_TOAN",
+  "maThamChieu": 1001,
+  "maTaiKhoan": 3,
+  "maTram": 12,
+  "khuVuc": "Gia Lai",
+  "soTien": 71750,
+  "trangThai": "THANH_CONG",
+  "thoiGian": "2026-11-28T09:35:00Z"
+}
+
+###
+GET {{host}}/api/v1/reports/revenue?tuNgay=2026-11-25&denNgay=2026-11-30&maTram=12
+Authorization: Bearer PASTE_ADMIN_TOKEN
+
+### 8. Gửi cảnh báo thiết bị & xem thông báo
+POST {{host}}/api/v1/notifications/alerts
+Authorization: Bearer PASTE_ADMIN_TOKEN
+Content-Type: application/json
+
+{ "maTruSac": 3, "moTaLoi": "Mất kết nối thiết bị" }
+
+###
+GET {{host}}/api/v1/notifications?chiChuaDoc=true&page=1&pageSize=20
+Authorization: Bearer PASTE_ADMIN_TOKEN
