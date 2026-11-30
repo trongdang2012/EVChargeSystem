@@ -1,7 +1,6 @@
 namespace EVCharge.Auth.Data;
 
-// Khớp báo cáo mục 3.3.1. (Bảng ma_xac_nhan — OTP — sẽ thêm khi làm ResetPassword.)
-
+/// <summary>Các thực thể của Dịch vụ Xác thực và Phân quyền (mục 3.3.1).</summary>
 public class VaiTro
 {
     public int MaVaiTro { get; set; }
@@ -28,5 +27,15 @@ public class PhienDangNhap
     public DateTime ThoiGianTao { get; set; }
     public DateTime ThoiHan { get; set; }
     public bool DaThuHoi { get; set; }
+    public long MaTaiKhoan { get; set; }
+}
+
+public class MaXacNhan
+{
+    public long MaXacNhanId { get; set; }
+    public string MaOtp { get; set; } = "";
+    public string MucDich { get; set; } = "KHOI_PHUC_MAT_KHAU"; // KHOI_PHUC_MAT_KHAU | XAC_THUC_EMAIL
+    public DateTime ThoiHan { get; set; }
+    public bool DaSuDung { get; set; }
     public long MaTaiKhoan { get; set; }
 }
