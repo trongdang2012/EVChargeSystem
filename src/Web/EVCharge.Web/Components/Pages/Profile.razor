@@ -1,0 +1,98 @@
+@page "/profile"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Hồ sơ cá nhân — EVCharge SOA</PageTitle>
+
+@if (!Auth.IsAuthenticated || !Auth.MaTaiKhoan.HasValue)
+{
+    <MudAlert Severity="Severity.Warning">Vui lòng <MudLink Href="/login">đăng nhập</MudLink> để xem hồ sơ.</MudAlert>
+}
+else
+{
+    <MudPaper Class="pa-6 ev-card" Elevation="1" Style="max-width:720px;">
+        <div class="d-flex align-center mb-4">
+            <MudAvatar Color="Color.Primary" Size="Size.Large" Class="mr-3">@((Auth.HoTen ?? "U").Substring(0, 1).ToUpperInvariant())</MudAvatar>
+            <div>
+                <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Hồ sơ cá nhân</MudText>
+                <MudChip T="string" Size="Size.Small" Color="Color.Secondary">@Auth.VaiTro</MudChip>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" Dense="true">@_error</MudAlert>
+        }
+
+        <MudGrid Spacing="3">
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_hoTen" Label="Họ và tên" Variant="Variant.Outlined" FullWidth />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField Value="@_email" Label="Email đăng nhập (chỉ đọc)" Variant="Variant.Outlined" ReadOnly="true" Disabled="true" FullWidth />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_soDienThoai" Label="Số điện thoại" Variant="Variant.Outlined" FullWidth />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker @bind-Date="_ngaySinhDt" Label="Ngày sinh" Variant="Variant.Outlined" Editable="true" DateFormat="dd/MM/yyyy" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_diaChi" Label="Địa chỉ" Variant="Variant.Outlined" FullWidth />
+            </MudItem>
+        </MudGrid>
+
+        <div class="d-flex gap-2 mt-5">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_loading" OnClick="SaveAsync">Lưu hồ sơ</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="LoadAsync">Tải lại</MudButton>
+        </div>
+    </MudPaper>
+}
+
+@code {
+    private string _hoTen = "";
+    private string _email = "";
+    private string? _soDienThoai;
+    private string? _diaChi;
+    private DateTime? _ngaySinhDt;
+    private string? _error;
+    private bool _loading;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (!Auth.MaTaiKhoan.HasValue) return;
+        _error = null;
+        var res = await Api.GetProfileAsync(Auth.MaTaiKhoan.Value);
+        if (res.Success && res.Data is not null)
+        {
+            _hoTen = res.Data.HoTen;
+            _email = res.Data.Email;
+            _soDienThoai = res.Data.SoDienThoai;
+            _diaChi = res.Data.DiaChi;
+            _ngaySinhDt = res.Data.NgaySinh?.ToDateTime(TimeOnly.MinValue);
+        }
+        else
+        {
+            _hoTen = Auth.HoTen ?? "";
+            _email = Auth.Email ?? "";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Auth.MaTaiKhoan.HasValue) return;
+        _error = null;
+        _loading = true;
+        DateOnly? dob = _ngaySinhDt.HasValue ? DateOnly.FromDateTime(_ngaySinhDt.Value) : null;
+        var res = await Api.UpdateProfileAsync(Auth.MaTaiKhoan.Value, _hoTen, _soDienThoai, _diaChi, dob);
+        _loading = false;
+
+        if (res.Success)
+            Snackbar.Add("Cập nhật hồ sơ thành công!", Severity.Success);
+        else
+            _error = res.ErrorMessage;
+    }
+}

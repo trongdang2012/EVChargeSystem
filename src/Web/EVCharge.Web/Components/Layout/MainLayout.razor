@@ -1,0 +1,140 @@
+﻿@inherits LayoutComponentBase
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject SimulatorService Sim
+@inject NavigationManager Nav
+@implements IDisposable
+
+<MudThemeProvider Theme="_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="2" Color="Color.Primary">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" />
+        <MudIcon Icon="@Icons.Material.Filled.EvStation" Class="mr-2" />
+        <MudText Typo="Typo.h6" Style="font-weight:700; letter-spacing:0.3px;">EVCharge SOA</MudText>
+        @if (Sim.IsCharging)
+        {
+            <MudChip T="string" Color="Color.Warning" Size="Size.Small" Class="ml-4" OnClick="@(() => Nav.NavigateTo("/simulator"))" Style="cursor:pointer; font-weight:700;">
+                Đang sạc mô phỏng: @Sim.CurrentSoc.ToString("0.0")%
+            </MudChip>
+        }
+        <MudSpacer />
+
+        @if (Auth.IsAuthenticated)
+        {
+            <MudTooltip Text="Thông báo & Cảnh báo">
+                <MudBadge Content="@Auth.UnreadNotifications" Color="Color.Error" Overlap="true" Visible="@(Auth.UnreadNotifications > 0)">
+                    <MudIconButton Icon="@Icons.Material.Filled.Notifications" Color="Color.Inherit"
+                                   OnClick="@(() => Nav.NavigateTo(Auth.IsStaffOrAdmin ? "/alerts" : "/notifications"))" />
+                </MudBadge>
+            </MudTooltip>
+
+            <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="ml-2">
+                <ActivatorContent>
+                    <MudButton Color="Color.Inherit" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.AccountCircle" Style="text-transform:none;">
+                        <div class="d-flex flex-column align-start" style="line-height:1.1;">
+                            <span style="font-weight:600;">@(Auth.HoTen ?? Auth.Email ?? $"Tài khoản #{Auth.MaTaiKhoan}")</span>
+                            <span style="font-size:11px; opacity:0.85;">@RoleLabel(Auth.VaiTro)</span>
+                        </div>
+                    </MudButton>
+                </ActivatorContent>
+                <ChildContent>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Person" OnClick="@(() => Nav.NavigateTo("/profile"))">Hồ sơ cá nhân</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.LockReset" OnClick="@(() => Nav.NavigateTo("/change-password"))">Đổi mật khẩu</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.Logout" IconColor="Color.Error" OnClick="LogoutAsync">Đăng xuất</MudMenuItem>
+                </ChildContent>
+            </MudMenu>
+        }
+        else
+        {
+            <MudButton Color="Color.Inherit" Variant="Variant.Outlined" Size="Size.Small" Href="/login" Class="mr-2">Đăng nhập</MudButton>
+            <MudButton Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Small" Href="/register">Đăng ký</MudButton>
+        }
+    </MudAppBar>
+
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2" Variant="DrawerVariant.Responsive" Color="Color.Secondary">
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent Class="pa-4 pa-md-6" Style="min-height:100vh; background-color:#F5F7FA;">
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _drawerOpen = true;
+
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#1B7F5A",
+            Secondary = "#1F3A5F",
+            Success = "#2E7D32",
+            Warning = "#E6A100",
+            Error = "#C0392B",
+            Background = "#F5F7FA",
+            Surface = "#FFFFFF",
+            AppbarBackground = "#1B7F5A",
+            DrawerBackground = "#1F3A5F",
+            DrawerText = "#E2E8F0",
+            DrawerIcon = "#94D3BC"
+        }
+    };
+
+    protected override void OnInitialized()
+    {
+        Auth.OnChange += HandleStateChanged;
+        Sim.OnUpdated += HandleStateChanged;
+        Sim.OnAlertOrCompleted += HandleSimCompletedAsync;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Auth.InitializeAsync();
+            if (Auth.IsAuthenticated)
+                await Api.RefreshUnreadCountAsync();
+            StateHasChanged();
+        }
+    }
+
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+
+    private void HandleStateChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task HandleSimCompletedAsync()
+    {
+        if (Auth.IsAuthenticated)
+            await Api.RefreshUnreadCountAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LogoutAsync()
+    {
+        await Api.LogoutAsync();
+        Nav.NavigateTo("/login");
+    }
+
+    private static string RoleLabel(string? role) => role switch
+    {
+        "QUAN_TRI" => "Quản trị viên",
+        "NHAN_VIEN" => "Nhân viên",
+        "KHACH_HANG" => "Khách hàng",
+        _ => "Người dùng"
+    };
+
+    public void Dispose()
+    {
+        Auth.OnChange -= HandleStateChanged;
+        Sim.OnUpdated -= HandleStateChanged;
+        Sim.OnAlertOrCompleted -= HandleSimCompletedAsync;
+    }
+}

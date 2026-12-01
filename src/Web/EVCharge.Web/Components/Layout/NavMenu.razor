@@ -1,0 +1,57 @@
+﻿@inject AuthSessionState Auth
+@implements IDisposable
+
+<MudNavMenu Class="pt-3" Color="Color.Inherit">
+    <div class="px-4 pb-3">
+        <MudText Typo="Typo.caption" Style="color:#94A3B8; letter-spacing:1px; font-weight:700;">ĐIỀU HƯỚNG HỆ THỐNG</MudText>
+    </div>
+
+    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Tổng quan hệ thống</MudNavLink>
+
+    @if (!Auth.IsAuthenticated)
+    {
+        <MudNavLink Href="/login" Icon="@Icons.Material.Filled.Login">Đăng nhập</MudNavLink>
+        <MudNavLink Href="/register" Icon="@Icons.Material.Filled.PersonAdd">Đăng ký tài khoản</MudNavLink>
+        <MudNavLink Href="/forgot-password" Icon="@Icons.Material.Filled.HelpOutline">Quên mật khẩu</MudNavLink>
+    }
+    else
+    {
+        <MudNavLink Href="/simulator" Icon="@Icons.Material.Filled.ElectricBolt">Mô phỏng Xe &amp; Trụ sạc</MudNavLink>
+
+        @if (Auth.VaiTro == "KHACH_HANG")
+        {
+            <MudNavLink Href="/vehicles" Icon="@Icons.Material.Filled.DirectionsCar">Xe điện của tôi</MudNavLink>
+        }
+
+        <MudNavLink Href="/history" Icon="@Icons.Material.Filled.History">Lịch sử sạc &amp; Giao dịch</MudNavLink>
+        <MudNavLink Href="/notifications" Icon="@Icons.Material.Filled.NotificationsActive">Thông báo cá nhân</MudNavLink>
+
+        @if (Auth.IsStaffOrAdmin)
+        {
+            <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.12);" />
+            <div class="px-4 py-1">
+                <MudText Typo="Typo.caption" Style="color:#94D3BC; letter-spacing:0.8px; font-weight:700;">VẬN HÀNH &amp; QUẢN TRỊ</MudText>
+            </div>
+            <MudNavLink Href="/alerts" Icon="@Icons.Material.Filled.WarningAmber">Cảnh báo thiết bị sạc</MudNavLink>
+        }
+
+        @if (Auth.IsAdmin)
+        {
+            <MudNavLink Href="/admin/users" Icon="@Icons.Material.Filled.ManageAccounts">Người dùng &amp; Phân quyền</MudNavLink>
+            <MudNavLink Href="/admin/reports" Icon="@Icons.Material.Filled.BarChart">Báo cáo Doanh thu &amp; Tải</MudNavLink>
+        }
+
+        <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.12);" />
+        <div class="px-4 py-1">
+            <MudText Typo="Typo.caption" Style="color:#94A3B8; letter-spacing:0.8px; font-weight:700;">TÀI KHOẢN CÁ NHÂN</MudText>
+        </div>
+        <MudNavLink Href="/profile" Icon="@Icons.Material.Filled.Badge">Hồ sơ cá nhân</MudNavLink>
+        <MudNavLink Href="/change-password" Icon="@Icons.Material.Filled.Key">Đổi mật khẩu</MudNavLink>
+    }
+</MudNavMenu>
+
+@code {
+    protected override void OnInitialized() => Auth.OnChange += HandleChange;
+    private void HandleChange() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Auth.OnChange -= HandleChange;
+}

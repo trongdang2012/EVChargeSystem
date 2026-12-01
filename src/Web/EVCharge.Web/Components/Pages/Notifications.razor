@@ -1,0 +1,102 @@
+@page "/notifications"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject SimulatorService Sim
+@inject ISnackbar Snackbar
+@implements IDisposable
+
+<PageTitle>Thông báo cá nhân — EVCharge SOA</PageTitle>
+
+@if (!Auth.IsAuthenticated)
+{
+    <MudAlert Severity="Severity.Warning">Vui lòng <MudLink Href="/login">đăng nhập</MudLink> để xem thông báo.</MudAlert>
+}
+else
+{
+    <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+        <div>
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Thông báo của tôi</MudText>
+            <MudText Typo="Typo.body2">Thông báo sạc xe, OTP khôi phục mật khẩu và cảnh báo liên quan</MudText>
+        </div>
+        <div class="d-flex gap-2 align-center">
+            <MudSwitch T="bool" @bind-Value="_onlyUnread" Label="Chỉ chưa đọc" Color="Color.Primary" />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">Làm mới</MudButton>
+        </div>
+    </div>
+
+    <MudPaper Class="pa-4 ev-card" Elevation="1">
+        <MudTable Items="@FilteredItems" Hover="true" Loading="_loading">
+            <HeaderContent>
+                <MudTh>Thời gian</MudTh>
+                <MudTh>Loại sự kiện</MudTh>
+                <MudTh>Nội dung</MudTh>
+                <MudTh>Trạng thái</MudTh>
+                <MudTh Style="text-align:right;">Thao tác</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.ThoiGianTao.ToString("dd/MM/yyyy HH:mm:ss")</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="Color.Secondary">@context.LoaiSuKien</MudChip></MudTd>
+                <MudTd>
+                    <div><b>@context.TieuDe</b></div>
+                    <div style="font-size:12.5px; color:#4A5B73;">@context.NoiDung</div>
+                </MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Color="@(context.DaDoc ? Color.Default : Color.Primary)">
+                        @(context.DaDoc ? "Đã đọc" : "Mới")
+                    </MudChip>
+                </MudTd>
+                <MudTd Style="text-align:right;">
+                    @if (!context.DaDoc)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="@(() => MarkReadAsync(context.MaThongBao))">Đánh dấu đã đọc</MudButton>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-4">Không có thông báo nào.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private List<NotificationItemDto> _items = [];
+    private bool _onlyUnread;
+    private bool _loading;
+
+    private IEnumerable<NotificationItemDto> FilteredItems => _onlyUnread ? _items.Where(x => !x.DaDoc) : _items;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sim.OnAlertOrCompleted += HandleRefreshAsync;
+        await LoadAsync();
+    }
+
+    private async Task HandleRefreshAsync()
+    {
+        await LoadAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadAsync()
+    {
+        if (!Auth.IsAuthenticated) return;
+        _loading = true;
+        var res = await Api.ListNotificationsAsync(chiChuaDoc: false, page: 1, pageSize: 50);
+        _loading = false;
+        if (res.Success && res.Data is not null)
+            _items = res.Data.Items;
+    }
+
+    private async Task MarkReadAsync(long id)
+    {
+        var res = await Api.MarkNotificationReadAsync(id);
+        if (res.Success)
+        {
+            Snackbar.Add("Đã đánh dấu đã đọc.", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    public void Dispose() => Sim.OnAlertOrCompleted -= HandleRefreshAsync;
+}

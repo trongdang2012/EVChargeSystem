@@ -1,0 +1,124 @@
+@page "/admin/reports"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject SimulatorService Sim
+@implements IDisposable
+
+<PageTitle>Báo cáo Doanh thu &amp; Tần suất — EVCharge SOA</PageTitle>
+
+@if (!Auth.IsAdmin)
+{
+    <MudAlert Severity="Severity.Error">Không đủ quyền. Chỉ Quản trị viên (QUAN_TRI) được xem báo cáo tổng hợp.</MudAlert>
+}
+else
+{
+    <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+        <div>
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Báo cáo Doanh thu &amp; Tần suất sử dụng</MudText>
+            <MudText Typo="Typo.body2">Số liệu thống kê từ Report Service (:5110)</MudText>
+        </div>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">Cập nhật số liệu</MudButton>
+    </div>
+
+    <MudGrid Spacing="3" Class="mb-4">
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Class="ev-card pa-4" Elevation="1">
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">TỔNG DOANH THU</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Primary" Style="font-weight:800;">@($"{(_revenue?.TongDoanhThu ?? 0):N0} đ")</MudText>
+                <MudText Typo="Typo.caption">@(_revenue?.SoGiaoDich ?? 0) giao dịch thành công</MudText>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Class="ev-card pa-4" Elevation="1">
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">SỐ PHIÊN SẠC HOÀN TẤT</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">@(_usage?.SoPhienSac ?? 0)</MudText>
+                <MudText Typo="Typo.caption">@(_usage?.SoLuotDatCho ?? 0) lượt đặt chỗ</MudText>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Class="ev-card pa-4" Elevation="1">
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">TỔNG ĐIỆN NĂNG</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Success" Style="font-weight:800;">@($"{(_usage?.TongDienNangKwh ?? 0):0.00} kWh")</MudText>
+                <MudText Typo="Typo.caption">Tổng sản lượng đã cấp</MudText>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Class="ev-card pa-4" Elevation="1">
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">TỔNG THỜI GIAN SẠC</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Warning" Style="font-weight:800;">@($"{(_usage?.TongPhutSuDung ?? 0)} phút")</MudText>
+                <MudText Typo="Typo.caption">Trong 30 ngày gần nhất</MudText>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid Spacing="3">
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4 ev-card" Elevation="1">
+                <MudText Typo="Typo.h6" Color="Color.Secondary" Class="mb-3">Chi tiết doanh thu theo ngày</MudText>
+                <MudTable Items="@(_revenue?.ChiTiet ?? [])" Dense="true" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Ngày</MudTh>
+                        <MudTh>Số giao dịch</MudTh>
+                        <MudTh>Doanh thu (VND)</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Ngay</MudTd>
+                        <MudTd>@context.SoGiaoDich</MudTd>
+                        <MudTd><b>@($"{context.DoanhThu:N0} đ")</b></MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent><MudText Class="pa-3">Chưa có dữ liệu doanh thu.</MudText></NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4 ev-card" Elevation="1">
+                <MudText Typo="Typo.h6" Color="Color.Secondary" Class="mb-3">Tần suất sử dụng theo ngày</MudText>
+                <MudTable Items="@(_usage?.ChiTiet ?? [])" Dense="true" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Ngày</MudTh>
+                        <MudTh>Phiên sạc</MudTh>
+                        <MudTh>Điện năng (kWh)</MudTh>
+                        <MudTh>Thời lượng</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Ngay</MudTd>
+                        <MudTd>@context.SoPhienSac</MudTd>
+                        <MudTd>@($"{context.TongDienNangKwh:0.00}")</MudTd>
+                        <MudTd>@($"{context.TongPhutSuDung} phút")</MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent><MudText Class="pa-3">Chưa có dữ liệu tần suất.</MudText></NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private RevenueReportDto? _revenue;
+    private UsageReportDto? _usage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sim.OnAlertOrCompleted += HandleRefreshAsync;
+        await LoadAsync();
+    }
+
+    private async Task HandleRefreshAsync()
+    {
+        await LoadAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadAsync()
+    {
+        if (!Auth.IsAdmin) return;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var from = today.AddDays(-30);
+        var r1 = await Api.GetRevenueReportAsync(from, today);
+        if (r1.Success) _revenue = r1.Data;
+        var r2 = await Api.GetUsageReportAsync(from, today);
+        if (r2.Success) _usage = r2.Data;
+    }
+
+    public void Dispose() => Sim.OnAlertOrCompleted -= HandleRefreshAsync;
+}

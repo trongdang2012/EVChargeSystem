@@ -1,0 +1,85 @@
+@page "/history"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject SimulatorService Sim
+@implements IDisposable
+
+<PageTitle>Lịch sử sạc &amp; Giao dịch — EVCharge SOA</PageTitle>
+
+@if (!Auth.IsAuthenticated)
+{
+    <MudAlert Severity="Severity.Warning">Vui lòng <MudLink Href="/login">đăng nhập</MudLink> để xem lịch sử.</MudAlert>
+}
+else
+{
+    <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+        <div>
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Lịch sử sạc &amp; Giao dịch</MudText>
+            <MudText Typo="Typo.body2">Dữ liệu tổng hợp từ Report Service (:5110)</MudText>
+        </div>
+        <div class="d-flex gap-2 align-center">
+            <MudSelect T="string" @bind-Value="_loai" Label="Loại sự kiện" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="min-width:170px;">
+                <MudSelectItem T="string" Value="@("PHIEN_SAC")">PHIEN_SAC</MudSelectItem>
+                <MudSelectItem T="string" Value="@("THANH_TOAN")">THANH_TOAN</MudSelectItem>
+                <MudSelectItem T="string" Value="@("DAT_CHO")">DAT_CHO</MudSelectItem>
+            </MudSelect>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadAsync" StartIcon="@Icons.Material.Filled.Refresh">Tải lại</MudButton>
+        </div>
+    </div>
+
+    <MudPaper Class="pa-4 ev-card" Elevation="1">
+        <MudTable Items="_items" Hover="true" Loading="_loading">
+            <HeaderContent>
+                <MudTh>Thời điểm ghi nhận</MudTh>
+                <MudTh>Loại</MudTh>
+                <MudTh>Mã gốc</MudTh>
+                <MudTh>Trạm / Trụ</MudTh>
+                <MudTh>Sản lượng (kWh)</MudTh>
+                <MudTh>Số tiền</MudTh>
+                <MudTh>Trạng thái</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.ThoiDiemGhiNhan.ToString("dd/MM/yyyy HH:mm:ss")</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="Color.Secondary">@context.LoaiSuKien</MudChip></MudTd>
+                <MudTd>#@context.MaThamChieu</MudTd>
+                <MudTd>Trạm #@context.MaTram @(context.MaTruSac.HasValue ? $"/ Trụ #{context.MaTruSac}" : "")</MudTd>
+                <MudTd>@(context.DienNangKwh.HasValue ? $"{context.DienNangKwh:0.00} kWh" : "-")</MudTd>
+                <MudTd>@(context.SoTien.HasValue ? $"{context.SoTien:N0} đ" : "-")</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="Color.Success">@context.TrangThai</MudChip></MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-4">Chưa có lịch sử hoạt động. Hãy chạy một phiên sạc ở mục <b>Mô phỏng Xe &amp; Trụ sạc</b>!</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private List<HistoryItemDto> _items = [];
+    private string? _loai;
+    private bool _loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sim.OnAlertOrCompleted += HandleRefreshAsync;
+        await LoadAsync();
+    }
+
+    private async Task HandleRefreshAsync()
+    {
+        await LoadAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadAsync()
+    {
+        if (!Auth.IsAuthenticated) return;
+        _loading = true;
+        var res = await Api.GetHistoryAsync(loai: _loai, page: 1, pageSize: 50);
+        _loading = false;
+        if (res.Success && res.Data is not null)
+            _items = res.Data.Items;
+    }
+
+    public void Dispose() => Sim.OnAlertOrCompleted -= HandleRefreshAsync;
+}

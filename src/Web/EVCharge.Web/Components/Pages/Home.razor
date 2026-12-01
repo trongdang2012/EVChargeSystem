@@ -1,0 +1,141 @@
+﻿@page "/"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject SimulatorService Sim
+@inject NavigationManager Nav
+
+<PageTitle>Tổng quan — EVCharge SOA</PageTitle>
+
+<MudPaper Class="pa-5 mb-5 ev-card" Elevation="1" Style="background: linear-gradient(120deg, #1F3A5F 0%, #1B7F5A 100%); color: white;">
+    <MudGrid Class="align-center">
+        <MudItem xs="12" md="8">
+            <MudText Typo="Typo.overline" Style="color:#94D3BC; font-weight:700;">HỆ THỐNG QUẢN LÝ MẠNG LƯỚI TRẠM SẠC XE ĐIỆN (SOA)</MudText>
+            <MudText Typo="Typo.h4" Style="font-weight:800;" Class="mt-1 mb-2">
+                @(Auth.IsAuthenticated ? $"Xin chào, {Auth.HoTen ?? Auth.Email}!" : "Chào mừng đến với EVCharge SOA")
+            </MudText>
+            <MudText Typo="Typo.body1" Style="opacity:0.92;">
+                Giao diện Blazor + MudBlazor kết nối qua API Gateway (:5100) tới các dịch vụ độc lập và mô-đun Mô phỏng Xe điện &amp; Trụ sạc.
+            </MudText>
+        </MudItem>
+        <MudItem xs="12" md="4" Class="d-flex justify-md-end align-center gap-2 flex-wrap">
+            <MudChip T="string" Color="@(_gatewayUp ? Color.Success : Color.Error)" Variant="Variant.Filled" Icon="@Icons.Material.Filled.Hub">
+                Gateway (:5100): @(_gatewayUp ? "Đang hoạt động" : "Chưa kết nối")
+            </MudChip>
+            @if (!Auth.IsAuthenticated)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Warning" Href="/login" StartIcon="@Icons.Material.Filled.Login">Đăng nhập ngay</MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Warning" Href="/simulator" StartIcon="@Icons.Material.Filled.ElectricBolt">Mở Mô phỏng sạc</MudButton>
+            }
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudGrid Spacing="3">
+    <MudItem xs="12" sm="6" md="3">
+        <MudCard Class="ev-card pa-4" Elevation="1">
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">TRẠNG THÁI MÔ PHỎNG</MudText>
+            <MudText Typo="Typo.h5" Color="Color.Primary" Style="font-weight:800;" Class="my-1">
+                @(Sim.IsCharging ? $"{Sim.CurrentSoc:0.0}% Pin" : Sim.OcppStatus)
+            </MudText>
+            <MudText Typo="Typo.body2">@Sim.SelectedCharger.TenTru</MudText>
+        </MudCard>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudCard Class="ev-card pa-4" Elevation="1">
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">VAI TRÒ ĐĂNG NHẬP</MudText>
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;" Class="my-1">
+                @(Auth.IsAuthenticated ? Auth.VaiTro : "KHÁCH (ẨN DANH)")
+            </MudText>
+            <MudText Typo="Typo.body2">@(Auth.IsAuthenticated ? $"Mã tài khoản: #{Auth.MaTaiKhoan}" : "Vui lòng đăng nhập")</MudText>
+        </MudCard>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudCard Class="ev-card pa-4" Elevation="1">
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">THÔNG BÁO CHƯA ĐỌC</MudText>
+            <MudText Typo="Typo.h5" Color="@(Auth.UnreadNotifications > 0 ? Color.Error : Color.Success)" Style="font-weight:800;" Class="my-1">
+                @Auth.UnreadNotifications
+            </MudText>
+            <MudText Typo="Typo.body2">Đồng bộ từ Notification (:5111)</MudText>
+        </MudCard>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudCard Class="ev-card pa-4" Elevation="1">
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">DỊCH VỤ CỦA TRỌNG</MudText>
+            <MudText Typo="Typo.h5" Color="Color.Primary" Style="font-weight:800;" Class="my-1">4 / 11 Services</MudText>
+            <MudText Typo="Typo.body2">Auth • User • Report • Notify</MudText>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+<MudPaper Class="pa-5 mt-5 ev-card" Elevation="1">
+    <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:700;" Class="mb-3">Truy cập nhanh các chức năng đã sẵn sàng</MudText>
+    <MudGrid Spacing="2">
+        @if (!Auth.IsAuthenticated)
+        {
+            <MudItem xs="12" md="4">
+                <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Login" Href="/login" Class="py-3">
+                    Đăng nhập hệ thống
+                </MudButton>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PersonAdd" Href="/register" Class="py-3">
+                    Đăng ký tài khoản khách hàng
+                </MudButton>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.LockReset" Href="/forgot-password" Class="py-3">
+                    Khôi phục mật khẩu bằng OTP
+                </MudButton>
+            </MudItem>
+        }
+        else
+        {
+            <MudItem xs="12" sm="6" md="3">
+                <MudButton FullWidth Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.ElectricBolt" Href="/simulator" Class="py-3">
+                    Mô phỏng Sạc &amp; Trụ
+                </MudButton>
+            </MudItem>
+            @if (Auth.VaiTro == "KHACH_HANG")
+            {
+                <MudItem xs="12" sm="6" md="3">
+                    <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.DirectionsCar" Href="/vehicles" Class="py-3">
+                        Quản lý Xe điện
+                    </MudButton>
+                </MudItem>
+            }
+            @if (Auth.IsStaffOrAdmin)
+            {
+                <MudItem xs="12" sm="6" md="3">
+                    <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.WarningAmber" Href="/alerts" Class="py-3">
+                        Cảnh báo thiết bị
+                    </MudButton>
+                </MudItem>
+            }
+            @if (Auth.IsAdmin)
+            {
+                <MudItem xs="12" sm="6" md="3">
+                    <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.ManageAccounts" Href="/admin/users" Class="py-3">
+                        Quản lý người dùng
+                    </MudButton>
+                </MudItem>
+                <MudItem xs="12" sm="6" md="3">
+                    <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.BarChart" Href="/admin/reports" Class="py-3">
+                        Báo cáo Doanh thu
+                    </MudButton>
+                </MudItem>
+            }
+        }
+    </MudGrid>
+</MudPaper>
+
+@code {
+    private bool _gatewayUp;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _gatewayUp = await Api.CheckGatewayHealthAsync();
+    }
+}

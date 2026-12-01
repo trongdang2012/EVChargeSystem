@@ -14,4 +14,5 @@ dotnet run --project src/Services/Billing &
 dotnet run --project src/Services/Payment &
 dotnet run --project src/Services/Report &
 dotnet run --project src/Services/Notification &
+dotnet run --project src/Web/EVCharge.Web &
 wait

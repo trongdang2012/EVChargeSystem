@@ -1,0 +1,168 @@
+@page "/admin/users"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Quản lý người dùng — EVCharge SOA</PageTitle>
+
+@if (!Auth.IsAdmin)
+{
+    <MudAlert Severity="Severity.Error">Không đủ quyền. Chỉ Quản trị viên (QUAN_TRI) được truy cập màn hình này.</MudAlert>
+}
+else
+{
+    <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;" Class="mb-1">Quản lý người dùng &amp; Phân quyền</MudText>
+    <MudText Typo="Typo.body2" Class="mb-4">Tìm kiếm, khóa/mở khóa tài khoản, cập nhật hồ sơ và phân quyền vai trò</MudText>
+
+    <MudPaper Class="pa-4 mb-4 ev-card" Elevation="1">
+        <MudGrid Spacing="2" Class="align-center">
+            <MudItem xs="12" sm="5">
+                <MudTextField @bind-Value="_keyword" Label="Tìm theo tên, email, SĐT" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudSelect T="string" @bind-Value="_roleFilter" Label="Vai trò" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" FullWidth>
+                    <MudSelectItem T="string" Value="@("KHACH_HANG")">KHACH_HANG</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("NHAN_VIEN")">NHAN_VIEN</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("QUAN_TRI")">QUAN_TRI</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="2">
+                <MudSelect T="string" @bind-Value="_statusFilter" Label="Trạng thái" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" FullWidth>
+                    <MudSelectItem T="string" Value="@("HOAT_DONG")">HOAT_DONG</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("BI_KHOA")">BI_KHOA</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="2">
+                <MudButton FullWidth Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadAsync" StartIcon="@Icons.Material.Filled.Search">Lọc</MudButton>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    @if (_editingUser is not null)
+    {
+        <MudPaper Class="pa-4 mb-4 ev-card" Elevation="2">
+            <MudText Typo="Typo.h6" Color="Color.Secondary" Class="mb-3">Cập nhật người dùng #@_editingUser.MaTaiKhoan (@_editingUser.Email)</MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="5">
+                    <MudTextField @bind-Value="_editName" Label="Họ tên" Variant="Variant.Outlined" FullWidth />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudTextField @bind-Value="_editPhone" Label="Số điện thoại" Variant="Variant.Outlined" FullWidth />
+                </MudItem>
+                <MudItem xs="12" sm="3">
+                    <MudSelect T="string" @bind-Value="_editRole" Label="Vai trò (lần đăng nhập sau)" Variant="Variant.Outlined" FullWidth>
+                        <MudSelectItem T="string" Value="@("KHACH_HANG")">KHACH_HANG</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("NHAN_VIEN")">NHAN_VIEN</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("QUAN_TRI")">QUAN_TRI</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+            <div class="d-flex gap-2 mt-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveEditAsync">Lưu thay đổi</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="@(() => _editingUser = null)">Đóng</MudButton>
+            </div>
+        </MudPaper>
+    }
+
+    <MudPaper Class="pa-4 ev-card" Elevation="1">
+        <MudTable Items="_items" Hover="true" Loading="_loading">
+            <HeaderContent>
+                <MudTh>Mã</MudTh>
+                <MudTh>Họ tên</MudTh>
+                <MudTh>Email</MudTh>
+                <MudTh>Vai trò</MudTh>
+                <MudTh>Trạng thái</MudTh>
+                <MudTh Style="text-align:right;">Thao tác</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>#@context.MaTaiKhoan</MudTd>
+                <MudTd><b>@context.HoTen</b></MudTd>
+                <MudTd>@context.Email</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="Color.Secondary">@context.VaiTro</MudChip></MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Color="@(context.TrangThai == "HOAT_DONG" ? Color.Success : Color.Error)">
+                        @(context.TrangThai == "HOAT_DONG" ? "Hoạt động" : "Bị khóa")
+                    </MudChip>
+                </MudTd>
+                <MudTd Style="text-align:right;">
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Secondary" OnClick="@(() => StartEdit(context))">Sửa / Đổi quyền</MudButton>
+                    @if (context.MaTaiKhoan != Auth.MaTaiKhoan)
+                    {
+                        var nextStatus = context.TrangThai == "HOAT_DONG" ? "BI_KHOA" : "HOAT_DONG";
+                        <MudButton Size="Size.Small" Variant="Variant.Text"
+                                   Color="@(nextStatus == "BI_KHOA" ? Color.Error : Color.Success)"
+                                   OnClick="@(() => ToggleStatusAsync(context.MaTaiKhoan, nextStatus))">
+                            @(nextStatus == "BI_KHOA" ? "Khóa" : "Mở khóa")
+                        </MudButton>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private List<UserListItemDto> _items = [];
+    private string? _keyword;
+    private string? _roleFilter;
+    private string? _statusFilter;
+    private bool _loading;
+
+    private UserListItemDto? _editingUser;
+    private string _editName = "";
+    private string? _editPhone;
+    private string _editRole = "KHACH_HANG";
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (!Auth.IsAdmin) return;
+        _loading = true;
+        var res = await Api.ListUsersAsync(_keyword, _roleFilter, _statusFilter);
+        _loading = false;
+        if (res.Success && res.Data is not null)
+            _items = res.Data.Items;
+        else
+            Snackbar.Add(res.ErrorMessage ?? "Không tải được danh sách người dùng", Severity.Error);
+    }
+
+    private void StartEdit(UserListItemDto u)
+    {
+        _editingUser = u;
+        _editName = u.HoTen;
+        _editPhone = u.SoDienThoai;
+        _editRole = u.VaiTro;
+    }
+
+    private async Task SaveEditAsync()
+    {
+        if (_editingUser is null) return;
+        var pRes = await Api.UpdateProfileAsync(_editingUser.MaTaiKhoan, _editName, _editPhone, null, null);
+        var rRes = await Api.AssignRoleAsync(_editingUser.MaTaiKhoan, _editRole);
+        if (pRes.Success && rRes.Success)
+        {
+            Snackbar.Add("Đã cập nhật thông tin và phân quyền!", Severity.Success);
+            _editingUser = null;
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add(pRes.ErrorMessage ?? rRes.ErrorMessage ?? "Có lỗi xảy ra", Severity.Error);
+        }
+    }
+
+    private async Task ToggleStatusAsync(long id, string status)
+    {
+        var res = await Api.SetUserStatusAsync(id, status);
+        if (res.Success)
+        {
+            Snackbar.Add($"Đã chuyển trạng thái tài khoản #{id} sang {status}.", Severity.Info);
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add(res.ErrorMessage ?? "Lỗi cập nhật trạng thái", Severity.Error);
+        }
+    }
+}

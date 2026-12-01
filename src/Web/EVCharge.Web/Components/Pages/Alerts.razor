@@ -1,0 +1,131 @@
+@page "/alerts"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject SimulatorService Sim
+@inject ISnackbar Snackbar
+@implements IDisposable
+
+<PageTitle>Cảnh báo thiết bị sạc — EVCharge SOA</PageTitle>
+
+@if (!Auth.IsStaffOrAdmin)
+{
+    <MudAlert Severity="Severity.Error">Không đủ quyền. Chỉ Nhân viên hoặc Quản trị viên được xem cảnh báo thiết bị.</MudAlert>
+}
+else
+{
+    <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+        <div>
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Cảnh báo thiết bị sạc</MudText>
+            <MudText Typo="Typo.body2">Nhận cảnh báo khi trụ sạc gặp sự cố từ Notification Service &amp; Simulator</MudText>
+        </div>
+        <div class="d-flex gap-2 align-center">
+            <MudSwitch T="bool" @bind-Value="_onlyUnread" Label="Chỉ chưa tiếp nhận" Color="Color.Primary" />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">Làm mới</MudButton>
+        </div>
+    </div>
+
+    <MudPaper Class="pa-4 ev-card" Elevation="1">
+        <MudTable Items="@FilteredItems" Hover="true" Loading="_loading">
+            <HeaderContent>
+                <MudTh>Thời gian (UTC)</MudTh>
+                <MudTh>Trụ sạc</MudTh>
+                <MudTh>Tiêu đề &amp; Mô tả lỗi</MudTh>
+                <MudTh>Mức độ</MudTh>
+                <MudTh>Trạng thái</MudTh>
+                <MudTh Style="text-align:right;">Thao tác</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.ThoiGianTao.ToString("dd/MM/yyyy HH:mm:ss")</MudTd>
+                <MudTd><b>@(context.MaThamChieu.HasValue ? $"Trụ #{context.MaThamChieu}" : "-")</b></MudTd>
+                <MudTd>
+                    <div><b>@context.TieuDe</b></div>
+                    <div style="font-size:12.5px; color:#4A5B73;">@context.NoiDung</div>
+                </MudTd>
+                <MudTd>
+                    @{
+                        var critical = context.NoiDung.Contains("OVER_CURRENT", StringComparison.OrdinalIgnoreCase)
+                                    || context.NoiDung.Contains("Mất kết nối", StringComparison.OrdinalIgnoreCase);
+                    }
+                    <MudChip T="string" Size="Size.Small" Color="@(critical ? Color.Error : Color.Warning)">
+                        @(critical ? "Nghiêm trọng" : "Cảnh báo")
+                    </MudChip>
+                </MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Color="@(context.DaDoc ? Color.Success : Color.Warning)">
+                        @(context.DaDoc ? "Đã tiếp nhận" : "Chưa xử lý")
+                    </MudChip>
+                </MudTd>
+                <MudTd Style="text-align:right;">
+                    @if (!context.DaDoc)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="@(() => MarkReadAsync(context.MaThongBao))">Tiếp nhận</MudButton>
+                    }
+                    @if (context.MaThamChieu.HasValue)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Warning" OnClick="@(() => SetMaintenanceAsync(context.MaThamChieu.Value))">Bảo trì trụ</MudButton>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-4">Chưa có cảnh báo thiết bị nào. Bạn có thể vào mục <b>Mô phỏng Xe &amp; Trụ sạc</b> để thử bấm "Tiêm lỗi phần cứng".</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private List<NotificationItemDto> _items = [];
+    private bool _onlyUnread;
+    private bool _loading;
+
+    private IEnumerable<NotificationItemDto> FilteredItems => _onlyUnread ? _items.Where(x => !x.DaDoc) : _items;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sim.OnAlertOrCompleted += HandleRefreshAsync;
+        await LoadAsync();
+    }
+
+    private async Task HandleRefreshAsync()
+    {
+        await LoadAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadAsync()
+    {
+        if (!Auth.IsStaffOrAdmin) return;
+        _loading = true;
+        var res = await Api.ListNotificationsAsync(chiChuaDoc: false, loaiSuKien: "CANH_BAO_THIET_BI", page: 1, pageSize: 50);
+        _loading = false;
+        if (res.Success && res.Data is not null)
+            _items = res.Data.Items;
+    }
+
+    private async Task MarkReadAsync(long id)
+    {
+        var res = await Api.MarkNotificationReadAsync(id);
+        if (res.Success)
+        {
+            Snackbar.Add("Đã tiếp nhận cảnh báo.", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task SetMaintenanceAsync(long maTruSac)
+    {
+        var res = await Api.TryUpdateDeviceStatusAsync(maTruSac, "BAO_TRI", "Bảo trì sau cảnh báo từ Web");
+        if (res.Success)
+        {
+            Snackbar.Add($"Đã chuyển trụ #{maTruSac} sang BAO_TRI trên Device Service.", Severity.Warning);
+        }
+        else
+        {
+            if (Sim.SelectedCharger.MaTruSac == maTruSac)
+                await Sim.SetMaintenanceAsync();
+            Snackbar.Add($"Device Service chưa chạy; đã chuyển trụ #{maTruSac} sang chế độ bảo trì trên Simulator.", Severity.Info);
+        }
+    }
+
+    public void Dispose() => Sim.OnAlertOrCompleted -= HandleRefreshAsync;
+}

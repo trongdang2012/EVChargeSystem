@@ -1,0 +1,184 @@
+@page "/vehicles"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Quản lý phương tiện — EVCharge SOA</PageTitle>
+
+@if (!Auth.IsAuthenticated || !Auth.MaTaiKhoan.HasValue)
+{
+    <MudAlert Severity="Severity.Warning">Vui lòng <MudLink Href="/login">đăng nhập</MudLink> để quản lý phương tiện.</MudAlert>
+}
+else
+{
+    <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+        <div>
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Quản lý phương tiện (Xe điện)</MudText>
+            <MudText Typo="Typo.body2">Danh mục loại đầu sạc đồng bộ từ Device Service (hoặc danh mục chuẩn mặc định)</MudText>
+        </div>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenAdd">
+            Thêm phương tiện
+        </MudButton>
+    </div>
+
+    @if (_showForm)
+    {
+        <MudPaper Class="pa-5 mb-4 ev-card" Elevation="2">
+            <MudText Typo="Typo.h6" Color="Color.Secondary" Class="mb-3">
+                @(_editingId.HasValue ? $"Chỉnh sửa phương tiện #{_editingId}" : "Thêm phương tiện mới")
+            </MudText>
+            @if (!string.IsNullOrEmpty(_formError))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3">@_formError</MudAlert>
+            }
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="4">
+                    <MudTextField @bind-Value="_bienSo" Label="Biển số (vd: 81A-123.45)" Variant="Variant.Outlined" FullWidth />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudTextField @bind-Value="_hangXe" Label="Hãng xe (vd: VinFast)" Variant="Variant.Outlined" FullWidth />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudTextField @bind-Value="_dongXe" Label="Dòng xe (vd: VF 8)" Variant="Variant.Outlined" FullWidth />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="decimal?" @bind-Value="_dungLuongPin" Label="Dung lượng pin (kWh)" Variant="Variant.Outlined" Min="1m" Max="300m" Step="0.5m" FullWidth />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="int" @bind-Value="_maLoaiDauSac" Label="Loại đầu sạc" Variant="Variant.Outlined" FullWidth>
+                        @foreach (var c in _connectors)
+                        {
+                            <MudSelectItem T="int" Value="@c.MaLoaiDauSac">@c.TenLoai — @c.MoTa</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+            <div class="d-flex gap-2 mt-4">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">Lưu phương tiện</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="@(() => _showForm = false)">Hủy</MudButton>
+            </div>
+        </MudPaper>
+    }
+
+    <MudPaper Class="pa-4 ev-card" Elevation="1">
+        <MudTable Items="_vehicles" Hover="true" Breakpoint="Breakpoint.Sm" Loading="_loading">
+            <HeaderContent>
+                <MudTh>Biển số</MudTh>
+                <MudTh>Hãng xe</MudTh>
+                <MudTh>Dòng xe</MudTh>
+                <MudTh>Dung lượng pin</MudTh>
+                <MudTh>Loại đầu sạc</MudTh>
+                <MudTh Style="text-align:right;">Thao tác</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Biển số"><b>@context.BienSo</b></MudTd>
+                <MudTd DataLabel="Hãng xe">@context.HangXe</MudTd>
+                <MudTd DataLabel="Dòng xe">@(context.DongXe ?? "-")</MudTd>
+                <MudTd DataLabel="Dung lượng pin">@(context.DungLuongPin.HasValue ? $"{context.DungLuongPin:0.0} kWh" : "-")</MudTd>
+                <MudTd DataLabel="Loại đầu sạc">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Primary">@ConnectorName(context.MaLoaiDauSac)</MudChip>
+                </MudTd>
+                <MudTd Style="text-align:right;">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Secondary" Size="Size.Small" OnClick="@(() => OpenEdit(context))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteAsync(context.MaPhuongTien))" />
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-4">Chưa có phương tiện nào. Hãy bấm <b>Thêm phương tiện</b> để khai báo xe điện.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private List<VehicleDto> _vehicles = [];
+    private List<ConnectorTypeDto> _connectors = [];
+    private bool _loading;
+    private bool _showForm;
+    private bool _saving;
+    private long? _editingId;
+    private string _bienSo = "";
+    private string _hangXe = "";
+    private string? _dongXe;
+    private decimal? _dungLuongPin = 87.7m;
+    private int _maLoaiDauSac = 1;
+    private string? _formError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _connectors = await Api.GetConnectorTypesWithFallbackAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (!Auth.MaTaiKhoan.HasValue) return;
+        _loading = true;
+        var res = await Api.ListVehiclesAsync(Auth.MaTaiKhoan.Value);
+        _loading = false;
+        if (res.Success && res.Data is not null)
+            _vehicles = res.Data;
+    }
+
+    private void OpenAdd()
+    {
+        _editingId = null;
+        _bienSo = "";
+        _hangXe = "VinFast";
+        _dongXe = "VF 8";
+        _dungLuongPin = 87.7m;
+        _maLoaiDauSac = 1;
+        _formError = null;
+        _showForm = true;
+    }
+
+    private void OpenEdit(VehicleDto v)
+    {
+        _editingId = v.MaPhuongTien;
+        _bienSo = v.BienSo;
+        _hangXe = v.HangXe;
+        _dongXe = v.DongXe;
+        _dungLuongPin = v.DungLuongPin;
+        _maLoaiDauSac = v.MaLoaiDauSac;
+        _formError = null;
+        _showForm = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Auth.MaTaiKhoan.HasValue) return;
+        _formError = null;
+        _saving = true;
+        var res = _editingId.HasValue
+            ? await Api.UpdateVehicleAsync(_editingId.Value, _bienSo, _hangXe, _dongXe, _dungLuongPin, _maLoaiDauSac)
+            : await Api.AddVehicleAsync(Auth.MaTaiKhoan.Value, _bienSo, _hangXe, _dongXe, _dungLuongPin, _maLoaiDauSac);
+        _saving = false;
+
+        if (res.Success)
+        {
+            Snackbar.Add(_editingId.HasValue ? "Đã cập nhật phương tiện!" : "Đã thêm phương tiện!", Severity.Success);
+            _showForm = false;
+            await LoadAsync();
+        }
+        else
+        {
+            _formError = res.ErrorMessage;
+        }
+    }
+
+    private async Task DeleteAsync(long id)
+    {
+        var res = await Api.DeleteVehicleAsync(id);
+        if (res.Success)
+        {
+            Snackbar.Add("Đã xóa phương tiện.", Severity.Info);
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add(res.ErrorMessage ?? "Không thể xóa", Severity.Error);
+        }
+    }
+
+    private string ConnectorName(int id) => _connectors.FirstOrDefault(x => x.MaLoaiDauSac == id)?.TenLoai ?? $"Loại #{id}";
+}

@@ -18,4 +18,7 @@
     <Project Path="src/Services/Report/EVCharge.Report.csproj" />
     <Project Path="src/Services/Notification/EVCharge.Notification.csproj" />
   </Folder>
+  <Folder Name="/Web/">
+    <Project Path="src/Web/EVCharge.Web/EVCharge.Web.csproj" />
+  </Folder>
 </Solution>

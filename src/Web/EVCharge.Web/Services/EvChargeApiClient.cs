@@ -1,0 +1,289 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace EVCharge.Web.Services;
+
+public record ApiResult<T>(bool Success, int StatusCode, T? Data, string? ErrorMessage)
+{
+    public static ApiResult<T> Ok(int code, T? data) => new(true, code, data, null);
+    public static ApiResult<T> Fail(int code, string msg) => new(false, code, default, msg);
+}
+
+public record LoginResponse(string AccessToken, string RefreshToken, DateTime HetHanLuc, string VaiTro);
+public record RegisterResponse(long MaTaiKhoan, string VaiTro);
+public record UserProfileDto(long MaTaiKhoan, string HoTen, string? SoDienThoai, string Email, string? DiaChi, DateOnly? NgaySinh, DateTime NgayCapNhat);
+public record VehicleDto(long MaPhuongTien, string BienSo, string HangXe, string? DongXe, decimal? DungLuongPin, int MaLoaiDauSac, DateTime NgayTao);
+public record ConnectorTypeDto(int MaLoaiDauSac, string TenLoai, string? MoTa);
+public record UserListItemDto(long MaTaiKhoan, string HoTen, string Email, string? SoDienThoai, string VaiTro, string TrangThai);
+public record PagedResult<T>(List<T> Items, int Page, int PageSize, int Total);
+public record NotificationItemDto(long MaThongBao, string LoaiSuKien, string TieuDe, string NoiDung, long? MaThamChieu, bool DaDoc, DateTime ThoiGianTao);
+public record HistoryItemDto(long MaBanGhi, string LoaiSuKien, long MaThamChieu, long MaTaiKhoan, long MaTram, string? KhuVuc, long? MaTruSac, decimal? SoTien, decimal? DienNangKwh, string TrangThai, DateTime? ThoiGianBatDau, DateTime? ThoiGianKetThuc, DateTime ThoiDiemGhiNhan);
+public record RevenueDetailDto(string Ngay, decimal DoanhThu, int SoGiaoDich);
+public record RevenueReportDto(string TuNgay, string DenNgay, decimal TongDoanhThu, int SoGiaoDich, List<RevenueDetailDto> ChiTiet);
+public record UsageDetailDto(string Ngay, int SoLuotDatCho, int SoPhienSac, decimal TongDienNangKwh, int TongPhutSuDung);
+public record UsageReportDto(string TuNgay, string DenNgay, int SoLuotDatCho, int SoPhienSac, int TongPhutSuDung, decimal TongDienNangKwh, List<UsageDetailDto> ChiTiet);
+
+public class EvChargeApiClient
+{
+    private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
+    private readonly IHttpClientFactory _httpFactory;
+    private readonly AuthSessionState _auth;
+
+    public EvChargeApiClient(IHttpClientFactory httpFactory, AuthSessionState auth)
+    {
+        _httpFactory = httpFactory;
+        _auth = auth;
+    }
+
+    public Task<bool> CheckGatewayHealthAsync() => CheckHealthRawAsync("/health");
+
+    private async Task<bool> CheckHealthRawAsync(string path)
+    {
+        try
+        {
+            var client = _httpFactory.CreateClient("Gateway");
+            var resp = await client.GetAsync(path);
+            return resp.IsSuccessStatusCode;
+        }
+        catch { return false; }
+    }
+
+    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body = null, bool auth = true, bool retryRefresh = true)
+    {
+        try
+        {
+            var client = _httpFactory.CreateClient("Gateway");
+            using var msg = new HttpRequestMessage(method, path);
+            if (auth && !string.IsNullOrWhiteSpace(_auth.AccessToken))
+                msg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _auth.AccessToken);
+            if (body is not null)
+                msg.Content = JsonContent.Create(body);
+
+            var resp = await client.SendAsync(msg);
+            if (resp.StatusCode == HttpStatusCode.Unauthorized && auth && retryRefresh && !string.IsNullOrWhiteSpace(_auth.RefreshToken))
+            {
+                if (await TryRefreshTokenAsync())
+                    return await SendAsync<T>(method, path, body, auth, retryRefresh: false);
+            }
+
+            var raw = await resp.Content.ReadAsStringAsync();
+            if (resp.IsSuccessStatusCode)
+            {
+                if (typeof(T) == typeof(bool) && string.IsNullOrWhiteSpace(raw))
+                    return ApiResult<T>.Ok((int)resp.StatusCode, (T)(object)true);
+                if (string.IsNullOrWhiteSpace(raw))
+                    return ApiResult<T>.Ok((int)resp.StatusCode, default);
+                var data = JsonSerializer.Deserialize<T>(raw, JsonOpts);
+                return ApiResult<T>.Ok((int)resp.StatusCode, data);
+            }
+
+            return ApiResult<T>.Fail((int)resp.StatusCode, ExtractProblemMessage(raw, (int)resp.StatusCode));
+        }
+        catch (Exception ex)
+        {
+            return ApiResult<T>.Fail(503, $"Không kết nối được tới API Gateway: {ex.Message}");
+        }
+    }
+
+    private async Task<bool> TryRefreshTokenAsync()
+    {
+        try
+        {
+            var client = _httpFactory.CreateClient("Gateway");
+            var resp = await client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = _auth.RefreshToken });
+            if (!resp.IsSuccessStatusCode) return false;
+            var res = await resp.Content.ReadFromJsonAsync<LoginResponse>(JsonOpts);
+            if (res is null) return false;
+            await _auth.SetSessionAsync(res.AccessToken, res.RefreshToken, res.VaiTro);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private static string ExtractProblemMessage(string raw, int code)
+    {
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(raw);
+                var title = doc.RootElement.TryGetProperty("title", out var t) ? t.GetString() : null;
+                var detail = doc.RootElement.TryGetProperty("detail", out var d) ? d.GetString() : null;
+                if (!string.IsNullOrWhiteSpace(detail)) return detail!;
+                if (!string.IsNullOrWhiteSpace(title)) return title!;
+            }
+            catch { }
+        }
+        return code switch
+        {
+            400 => "Dữ liệu không hợp lệ.",
+            401 => "Phiên đăng nhập hết hạn hoặc thông tin xác thực không đúng.",
+            403 => "Không đủ quyền thực hiện thao tác này.",
+            404 => "Không tìm thấy dữ liệu.",
+            409 => "Dữ liệu bị trùng hoặc xung đột trạng thái.",
+            _ => $"Lỗi hệ thống (HTTP {code})."
+        };
+    }
+
+    // ---------------- AUTH ----------------
+    public async Task<ApiResult<LoginResponse>> LoginAsync(string tenDangNhap, string matKhau)
+    {
+        var res = await SendAsync<LoginResponse>(HttpMethod.Post, "/api/v1/auth/login", new { tenDangNhap, matKhau }, auth: false, retryRefresh: false);
+        if (res.Success && res.Data is not null)
+        {
+            await _auth.SetSessionAsync(res.Data.AccessToken, res.Data.RefreshToken, res.Data.VaiTro, null, tenDangNhap);
+            if (_auth.MaTaiKhoan.HasValue)
+            {
+                var prof = await GetProfileAsync(_auth.MaTaiKhoan.Value);
+                if (prof.Success && prof.Data is not null)
+                    await _auth.UpdateDisplayInfoAsync(prof.Data.HoTen, prof.Data.Email);
+            }
+            await RefreshUnreadCountAsync();
+        }
+        return res;
+    }
+
+    public Task<ApiResult<RegisterResponse>> RegisterAsync(string hoTen, string email, string? soDienThoai, string matKhau) =>
+        SendAsync<RegisterResponse>(HttpMethod.Post, "/api/v1/auth/register", new { hoTen, email, soDienThoai, matKhau }, auth: false, retryRefresh: false);
+
+    public async Task LogoutAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(_auth.RefreshToken))
+            await SendAsync<bool>(HttpMethod.Post, "/api/v1/auth/logout", new { refreshToken = _auth.RefreshToken }, auth: true, retryRefresh: false);
+        await _auth.ClearAsync();
+    }
+
+    public Task<ApiResult<bool>> ChangePasswordAsync(string matKhauCu, string matKhauMoi) =>
+        SendAsync<bool>(HttpMethod.Put, "/api/v1/auth/password", new { matKhauCu, matKhauMoi });
+
+    public Task<ApiResult<JsonElement>> ResetPasswordStep1Async(string tenDangNhap) =>
+        SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/auth/password/reset", new { tenDangNhap }, auth: false);
+
+    public Task<ApiResult<bool>> ResetPasswordStep2Async(string tenDangNhap, string maXacNhan, string matKhauMoi) =>
+        SendAsync<bool>(HttpMethod.Post, "/api/v1/auth/password/reset", new { tenDangNhap, maXacNhan, matKhauMoi }, auth: false);
+
+    public Task<ApiResult<bool>> AssignRoleAsync(long maTaiKhoan, string vaiTro) =>
+        SendAsync<bool>(HttpMethod.Put, $"/api/v1/auth/accounts/{maTaiKhoan}/role", new { vaiTro });
+
+    // ---------------- USER & VEHICLE ----------------
+    public Task<ApiResult<UserProfileDto>> GetProfileAsync(long maTaiKhoan) =>
+        SendAsync<UserProfileDto>(HttpMethod.Get, $"/api/v1/users/{maTaiKhoan}/profile");
+
+    public async Task<ApiResult<UserProfileDto>> UpdateProfileAsync(long maTaiKhoan, string hoTen, string? soDienThoai, string? diaChi, DateOnly? ngaySinh)
+    {
+        var res = await SendAsync<UserProfileDto>(HttpMethod.Put, $"/api/v1/users/{maTaiKhoan}/profile", new { hoTen, soDienThoai, diaChi, ngaySinh });
+        if (res.Success && res.Data is not null && _auth.MaTaiKhoan == maTaiKhoan)
+            await _auth.UpdateDisplayInfoAsync(res.Data.HoTen, res.Data.Email);
+        return res;
+    }
+
+    public Task<ApiResult<PagedResult<UserListItemDto>>> ListUsersAsync(string? keyword, string? vaiTro, string? trangThai, int page = 1, int pageSize = 20)
+    {
+        var qs = $"page={page}&pageSize={pageSize}";
+        if (!string.IsNullOrWhiteSpace(keyword)) qs += $"&keyword={Uri.EscapeDataString(keyword)}";
+        if (!string.IsNullOrWhiteSpace(vaiTro)) qs += $"&vaiTro={Uri.EscapeDataString(vaiTro)}";
+        if (!string.IsNullOrWhiteSpace(trangThai)) qs += $"&trangThai={Uri.EscapeDataString(trangThai)}";
+        return SendAsync<PagedResult<UserListItemDto>>(HttpMethod.Get, $"/api/v1/users?{qs}");
+    }
+
+    public Task<ApiResult<bool>> SetUserStatusAsync(long maTaiKhoan, string trangThai) =>
+        SendAsync<bool>(HttpMethod.Patch, $"/api/v1/users/{maTaiKhoan}/status", new { trangThai });
+
+    public Task<ApiResult<List<VehicleDto>>> ListVehiclesAsync(long maTaiKhoan) =>
+        SendAsync<List<VehicleDto>>(HttpMethod.Get, $"/api/v1/users/{maTaiKhoan}/vehicles");
+
+    public Task<ApiResult<VehicleDto>> AddVehicleAsync(long maTaiKhoan, string bienSo, string hangXe, string? dongXe, decimal? dungLuongPin, int maLoaiDauSac) =>
+        SendAsync<VehicleDto>(HttpMethod.Post, $"/api/v1/users/{maTaiKhoan}/vehicles", new { bienSo, hangXe, dongXe, dungLuongPin, maLoaiDauSac });
+
+    public Task<ApiResult<VehicleDto>> UpdateVehicleAsync(long maPhuongTien, string bienSo, string hangXe, string? dongXe, decimal? dungLuongPin, int maLoaiDauSac) =>
+        SendAsync<VehicleDto>(HttpMethod.Put, $"/api/v1/vehicles/{maPhuongTien}", new { bienSo, hangXe, dongXe, dungLuongPin, maLoaiDauSac });
+
+    public Task<ApiResult<bool>> DeleteVehicleAsync(long maPhuongTien) =>
+        SendAsync<bool>(HttpMethod.Delete, $"/api/v1/vehicles/{maPhuongTien}");
+
+    public async Task<List<ConnectorTypeDto>> GetConnectorTypesWithFallbackAsync()
+    {
+        var res = await SendAsync<List<ConnectorTypeDto>>(HttpMethod.Get, "/api/v1/devices/connector-types");
+        if (res.Success && res.Data is { Count: > 0 })
+            return res.Data;
+        return
+        [
+            new(1, "CCS2", "Sạc nhanh DC chuẩn châu Âu / VinFast"),
+            new(2, "CHAdeMO", "Sạc nhanh DC chuẩn Nhật Bản"),
+            new(3, "Type 2", "Sạc AC phổ thông"),
+            new(4, "GB/T", "Chuẩn sạc Trung Quốc"),
+        ];
+    }
+
+    // ---------------- REPORT ----------------
+    public Task<ApiResult<JsonElement>> RecordReportEventAsync(object payload) =>
+        SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/reports/events", payload);
+
+    public Task<ApiResult<PagedResult<HistoryItemDto>>> GetHistoryAsync(long? maTaiKhoan = null, string? loai = null, DateOnly? tuNgay = null, DateOnly? denNgay = null, int page = 1, int pageSize = 20)
+    {
+        var qs = $"page={page}&pageSize={pageSize}";
+        if (maTaiKhoan.HasValue) qs += $"&maTaiKhoan={maTaiKhoan.Value}";
+        if (!string.IsNullOrWhiteSpace(loai)) qs += $"&loai={Uri.EscapeDataString(loai)}";
+        if (tuNgay.HasValue) qs += $"&tuNgay={tuNgay.Value:yyyy-MM-dd}";
+        if (denNgay.HasValue) qs += $"&denNgay={denNgay.Value:yyyy-MM-dd}";
+        return SendAsync<PagedResult<HistoryItemDto>>(HttpMethod.Get, $"/api/v1/reports/history?{qs}");
+    }
+
+    public Task<ApiResult<RevenueReportDto>> GetRevenueReportAsync(DateOnly? tuNgay, DateOnly? denNgay, long? maTram = null, string? khuVuc = null)
+    {
+        var list = new List<string>();
+        if (tuNgay.HasValue) list.Add($"tuNgay={tuNgay.Value:yyyy-MM-dd}");
+        if (denNgay.HasValue) list.Add($"denNgay={denNgay.Value:yyyy-MM-dd}");
+        if (maTram.HasValue) list.Add($"maTram={maTram.Value}");
+        if (!string.IsNullOrWhiteSpace(khuVuc)) list.Add($"khuVuc={Uri.EscapeDataString(khuVuc)}");
+        var qs = list.Count > 0 ? "?" + string.Join("&", list) : "";
+        return SendAsync<RevenueReportDto>(HttpMethod.Get, $"/api/v1/reports/revenue{qs}");
+    }
+
+    public Task<ApiResult<UsageReportDto>> GetUsageReportAsync(DateOnly? tuNgay, DateOnly? denNgay, long? maTram = null, long? maTruSac = null)
+    {
+        var list = new List<string>();
+        if (tuNgay.HasValue) list.Add($"tuNgay={tuNgay.Value:yyyy-MM-dd}");
+        if (denNgay.HasValue) list.Add($"denNgay={denNgay.Value:yyyy-MM-dd}");
+        if (maTram.HasValue) list.Add($"maTram={maTram.Value}");
+        if (maTruSac.HasValue) list.Add($"maTruSac={maTruSac.Value}");
+        var qs = list.Count > 0 ? "?" + string.Join("&", list) : "";
+        return SendAsync<UsageReportDto>(HttpMethod.Get, $"/api/v1/reports/usage{qs}");
+    }
+
+    // ---------------- NOTIFICATION ----------------
+    public Task<ApiResult<PagedResult<NotificationItemDto>>> ListNotificationsAsync(bool chiChuaDoc = false, string? loaiSuKien = null, int page = 1, int pageSize = 20)
+    {
+        var qs = $"page={page}&pageSize={pageSize}";
+        if (chiChuaDoc) qs += "&chiChuaDoc=true";
+        if (!string.IsNullOrWhiteSpace(loaiSuKien)) qs += $"&loaiSuKien={Uri.EscapeDataString(loaiSuKien)}";
+        return SendAsync<PagedResult<NotificationItemDto>>(HttpMethod.Get, $"/api/v1/notifications?{qs}");
+    }
+
+    public async Task<ApiResult<bool>> MarkNotificationReadAsync(long maThongBao)
+    {
+        var res = await SendAsync<bool>(HttpMethod.Patch, $"/api/v1/notifications/{maThongBao}/read");
+        if (res.Success) await RefreshUnreadCountAsync();
+        return res;
+    }
+
+    public Task<ApiResult<JsonElement>> PushNotificationEventAsync(string loaiSuKien, long maNguoiNhan, long? maThamChieu, Dictionary<string, string>? thamSo) =>
+        SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/notifications/events", new { loaiSuKien, maNguoiNhan, maThamChieu, thamSo });
+
+    public Task<ApiResult<JsonElement>> SendAlertAsync(long maTruSac, string moTaLoi) =>
+        SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/notifications/alerts", new { maTruSac, moTaLoi });
+
+    public async Task RefreshUnreadCountAsync()
+    {
+        if (!_auth.IsAuthenticated) return;
+        var res = await ListNotificationsAsync(chiChuaDoc: true, page: 1, pageSize: 1);
+        if (res.Success && res.Data is not null)
+            _auth.SetUnreadCount(res.Data.Total);
+    }
+
+    // ---------------- OPTIONAL FULL-SOA (DEVICE / SESSION) ----------------
+    public Task<ApiResult<bool>> TryUpdateDeviceStatusAsync(long maTruSac, string trangThai, string? lyDo = null) =>
+        SendAsync<bool>(HttpMethod.Patch, $"/api/v1/devices/{maTruSac}/status", new { trangThai, nguonCapNhat = "NHAN_VIEN", lyDo });
+}
