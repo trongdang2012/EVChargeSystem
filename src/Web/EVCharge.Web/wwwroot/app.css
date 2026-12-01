@@ -1,7 +1,19 @@
 html, body {
-    font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
     background-color: #F3F6FA;
     color: #0F172A;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+.mud-typography,
+.mud-button,
+.mud-input-slot,
+.mud-chip,
+.mud-table-cell,
+.mud-nav-link-text {
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif !important;
 }
 
 .mud-drawer .mud-nav-link {
