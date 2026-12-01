@@ -36,7 +36,7 @@ public class SimulatorService : IDisposable
     public string? VehicleAlert { get; private set; }
 
     public long ActiveAccountId { get; private set; } = 1;
-    public string ActiveCustomerName { get; private set; } = "Tài xế EVCharge";
+    public string ActiveCustomerName { get; private set; } = "Chủ xe EVCharge";
     public long ActiveSessionId { get; private set; }
     public string ActiveVehicleLabel { get; private set; } = "Xe điện EV-SUV S8 (87.7 kWh)";
     public decimal BatteryCapacityKwh { get; private set; } = 87.7m;
@@ -145,7 +145,7 @@ public class SimulatorService : IDisposable
             return (false, $"Trụ {match.TenTru} đang {OcppStatus}, không thể kích hoạt sạc.");
 
         QrVerified = true;
-        AddLog("APP", "OK", $"App tài xế đã quét QR {match.QrCode} thành công.");
+        AddLog("APP", "OK", $"App chủ xe đã quét QR {match.QrCode} thành công.");
         Notify();
         return (true, $"Đã nhận diện {match.TenTru} ({match.CongSuatKw} kW — {match.DonGiaVnd:N0} đ/kWh).");
     }

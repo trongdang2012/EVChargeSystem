@@ -15,12 +15,12 @@
                 @(Auth.IsAuthenticated ? $"Xin chào, {Auth.HoTen ?? Auth.Email}" : "Trải nghiệm Sạc thông minh & Demo 3 Thiết bị")
             </MudText>
             <MudText Typo="Typo.body1" Style="color:#CBD5E1; max-width:680px;">
-                Đồng bộ thời gian thực giữa <b>App Tài xế</b>, <b>Trụ sạc công cộng (OCPP)</b> và <b>Taplo Xe điện</b> thông qua API Gateway (:5100).
+                Đồng bộ thời gian thực giữa <b>App Chủ xe</b>, <b>Trụ sạc công cộng (OCPP)</b> và <b>Taplo Xe điện</b> thông qua API Gateway (:5100).
             </MudText>
             <div class="d-flex gap-3 mt-4 flex-wrap">
                 <MudButton Variant="Variant.Filled" Size="Size.Large" Href="/app" StartIcon="@Icons.Material.Filled.PhoneIphone"
                            Style="background:#00B18F; color:#fff; border-radius:14px; font-weight:700;">
-                    Mở App Tài xế (Máy 1)
+                    Mở App Chủ xe (Máy 1)
                 </MudButton>
                 <MudButton Variant="Variant.Outlined" Size="Size.Large" Href="/kiosk" StartIcon="@Icons.Material.Filled.Cable"
                            Style="border-color:#00E5B4; color:#00E5B4; border-radius:14px; font-weight:700;">
@@ -72,12 +72,12 @@
                 <MudAvatar Style="background:#E6F7F3; color:#0E7C61;" Size="Size.Large" Class="mb-3">
                     <MudIcon Icon="@Icons.Material.Filled.PhoneIphone" />
                 </MudAvatar>
-                <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">Máy 1: App Tài xế</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">Máy 1: App Chủ xe</MudText>
                 <MudText Typo="Typo.body2" Style="color:#475569;" Class="mb-4">
                     Khách hàng tìm trạm, quét mã QR trên trụ (<code>@Sim.SelectedCharger.QrCode</code>), kích hoạt sạc, xem vòng tròn % pin &amp; tiền tạm tính.
                 </MudText>
             </div>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Href="/app" Style="border-radius:12px;">Mở App Tài xế (/app)</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Href="/app" Style="border-radius:12px;">Mở App Chủ xe (/app)</MudButton>
         </MudCard>
     </MudItem>
 
