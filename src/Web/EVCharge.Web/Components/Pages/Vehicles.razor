@@ -36,7 +36,7 @@ else
                     <MudTextField @bind-Value="_bienSo" Label="Biển số (vd: 81A-123.45)" Variant="Variant.Outlined" FullWidth />
                 </MudItem>
                 <MudItem xs="12" sm="4">
-                    <MudTextField @bind-Value="_hangXe" Label="Hãng xe (vd: VinFast)" Variant="Variant.Outlined" FullWidth />
+                    <MudTextField @bind-Value="_hangXe" Label="Hãng xe (vd: BYD, Hyundai, Tesla)" Variant="Variant.Outlined" FullWidth />
                 </MudItem>
                 <MudItem xs="12" sm="4">
                     <MudTextField @bind-Value="_dongXe" Label="Dòng xe (vd: VF 8)" Variant="Variant.Outlined" FullWidth />
@@ -124,8 +124,8 @@ else
     {
         _editingId = null;
         _bienSo = "";
-        _hangXe = "VinFast";
-        _dongXe = "VF 8";
+        _hangXe = "EV Motors";
+        _dongXe = "EV-8";
         _dungLuongPin = 87.7m;
         _maLoaiDauSac = 1;
         _formError = null;

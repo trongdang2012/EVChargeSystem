@@ -210,7 +210,7 @@ public class EvChargeApiClient
             return res.Data;
         return
         [
-            new(1, "CCS2", "Sạc nhanh DC chuẩn châu Âu / VinFast"),
+            new(1, "CCS2", "Sạc nhanh DC chuẩn châu Âu / Phổ biến"),
             new(2, "CHAdeMO", "Sạc nhanh DC chuẩn Nhật Bản"),
             new(3, "Type 2", "Sạc AC phổ thông"),
             new(4, "GB/T", "Chuẩn sạc Trung Quốc"),

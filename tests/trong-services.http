@@ -48,8 +48,8 @@ Content-Type: application/json
 
 {
   "bienSo": "81A-123.45",
-  "hangXe": "VinFast",
-  "dongXe": "VF 8",
+  "hangXe": "EV Motors",
+  "dongXe": "EV-8",
   "dungLuongPin": 87.7,
   "maLoaiDauSac": 1
 }

@@ -18,8 +18,8 @@ public class SimulatorService : IDisposable
 
     public List<SimChargerPreset> Chargers { get; } =
     [
-        new(3, "EV-TRU-03", 12, "Vincom Nguyễn Huệ", "Gia Lai", "Trụ DC 60kW #A1", "CCS2", 60m, 3500m),
-        new(4, "EV-TRU-04", 12, "Vincom Nguyễn Huệ", "Gia Lai", "Trụ AC 22kW #A2", "Type 2", 22m, 3200m),
+        new(3, "EV-TRU-03", 12, "Trạm sạc Nguyễn Huệ", "Gia Lai", "Trụ DC 60kW #A1", "CCS2", 60m, 3500m),
+        new(4, "EV-TRU-04", 12, "Trạm sạc Nguyễn Huệ", "Gia Lai", "Trụ AC 22kW #A2", "Type 2", 22m, 3200m),
         new(7, "EV-TRU-07", 15, "Quảng trường Quy Nhơn", "Gia Lai", "Trụ Siêu nhanh 120kW #B1", "CCS2", 120m, 3900m),
     ];
 
@@ -38,12 +38,12 @@ public class SimulatorService : IDisposable
     public long ActiveAccountId { get; private set; } = 1;
     public string ActiveCustomerName { get; private set; } = "Tài xế EVCharge";
     public long ActiveSessionId { get; private set; }
-    public string ActiveVehicleLabel { get; private set; } = "VinFast VF 8 Plus (87.7 kWh)";
+    public string ActiveVehicleLabel { get; private set; } = "Xe điện EV-SUV S8 (87.7 kWh)";
     public decimal BatteryCapacityKwh { get; private set; } = 87.7m;
     public decimal VehicleMaxKw { get; private set; } = 110m;
     public decimal MaxRangeKm { get; private set; } = 420m;
     public decimal TargetSoc { get; set; } = 100m;
-    public SimChargerPreset SelectedCharger { get; private set; } = new(3, "EV-TRU-03", 12, "Vincom Nguyễn Huệ", "Gia Lai", "Trụ DC 60kW #A1", "CCS2", 60m, 3500m);
+    public SimChargerPreset SelectedCharger { get; private set; } = new(3, "EV-TRU-03", 12, "Trạm sạc Nguyễn Huệ", "Gia Lai", "Trụ DC 60kW #A1", "CCS2", 60m, 3500m);
 
     public decimal CurrentSoc { get; private set; } = 24m;
     public decimal InstantPowerKw { get; private set; } = 0m;

@@ -1,4 +1,4 @@
-﻿# Chạy Gateway + 4 dịch vụ của Trọng + Giao diện Web Blazor (hỗ trợ demo nhiều máy qua mạng LAN)
+# Chạy Gateway + 4 dịch vụ của Trọng + Giao diện Web Blazor (hỗ trợ demo nhiều máy qua mạng LAN)
 $projects = @(
   @{ Path = "src/Gateway/EVCharge.Gateway"; Extra = "" },
   @{ Path = "src/Services/Auth"; Extra = "" },

@@ -1,4 +1,4 @@
-﻿# Chạy Gateway + tất cả dịch vụ, mỗi cái một cửa sổ PowerShell. Chạy từ thư mục gốc repo.
+# Chạy Gateway + tất cả dịch vụ, mỗi cái một cửa sổ PowerShell. Chạy từ thư mục gốc repo.
 $projects = @(
   "src/Gateway/EVCharge.Gateway"
   ,"src/Services/Auth"

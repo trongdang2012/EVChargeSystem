@@ -14,7 +14,7 @@
     <MudAppBar Elevation="0" Style="background: linear-gradient(90deg, #0B192C 0%, #10494A 65%, #0E7C61 100%); border-bottom: 1px solid rgba(255,255,255,0.12);">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" />
         <MudIcon Icon="@Icons.Material.Filled.ElectricCar" Style="color:#00E5B4;" Class="mr-2" />
-        <MudText Typo="Typo.h6" Style="font-weight:800; letter-spacing:0.4px; color:#FFFFFF;">VinCharge<span style="color:#00E5B4;"> SOA</span></MudText>
+        <MudText Typo="Typo.h6" Style="font-weight:800; letter-spacing:0.4px; color:#FFFFFF;">EVCharge<span style="color:#00E5B4;"> SOA</span></MudText>
 
         <div class="d-none d-md-flex ml-6 gap-2">
             <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.PhoneIphone" Href="/app">App Tài xế</MudButton>
@@ -63,6 +63,11 @@
                     <MudMenuItem Icon="@Icons.Material.Filled.Logout" IconColor="Color.Error" OnClick="LogoutAsync">Đăng xuất</MudMenuItem>
                 </ChildContent>
             </MudMenu>
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Logout"
+                       OnClick="LogoutAsync" Class="ml-2"
+                       Style="border-color:rgba(255,255,255,0.45); color:#FFFFFF; border-radius:10px; text-transform:none; white-space:nowrap;">
+                Đăng xuất
+            </MudButton>
         }
         else
         {
@@ -76,8 +81,8 @@
         <NavMenu />
     </MudDrawer>
 
-    <MudMainContent Class="pa-4 pa-md-6" Style="min-height:100vh; background-color:#F3F6FA;">
-        <MudContainer MaxWidth="MaxWidth.ExtraLarge">
+    <MudMainContent Style="min-height:100vh; background-color:#F3F6FA; padding-top: var(--mud-appbar-height, 64px);">
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-4 pa-md-6">
             @Body
         </MudContainer>
     </MudMainContent>

@@ -1,4 +1,6 @@
 @inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject NavigationManager Nav
 @implements IDisposable
 
 <MudNavMenu Class="pt-3" Color="Color.Inherit">
@@ -7,7 +9,7 @@
     </div>
 
     <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Trung tâm Điều khiển</MudNavLink>
-    <MudNavLink Href="/app" Icon="@Icons.Material.Filled.PhoneIphone">1. App Tài xế (VinFast)</MudNavLink>
+    <MudNavLink Href="/app" Icon="@Icons.Material.Filled.PhoneIphone">1. App Tài xế</MudNavLink>
     <MudNavLink Href="/kiosk" Icon="@Icons.Material.Filled.Cable">2. Cụm Xe &amp; Trụ (2-in-1)</MudNavLink>
     <MudNavLink Href="/charger" Icon="@Icons.Material.Filled.EvStation">2a. Màn hình Trụ sạc riêng</MudNavLink>
     <MudNavLink Href="/vehicle-sim" Icon="@Icons.Material.Filled.DirectionsCar">2b. Taplo Xe điện riêng</MudNavLink>
@@ -51,6 +53,15 @@
             <MudNavLink Href="/admin/users" Icon="@Icons.Material.Filled.ManageAccounts">Người dùng &amp; Phân quyền</MudNavLink>
             <MudNavLink Href="/admin/reports" Icon="@Icons.Material.Filled.BarChart">Báo cáo Doanh thu &amp; Tải</MudNavLink>
         }
+
+        <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
+        <div class="px-2 pb-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" FullWidth="true"
+                       StartIcon="@Icons.Material.Filled.Logout" OnClick="LogoutAsync"
+                       Style="border-radius:10px; text-transform:none; font-weight:700;">
+                Đăng xuất
+            </MudButton>
+        </div>
     }
 </MudNavMenu>
 
@@ -58,4 +69,10 @@
     protected override void OnInitialized() => Auth.OnChange += HandleChange;
     private void HandleChange() => InvokeAsync(StateHasChanged);
     public void Dispose() => Auth.OnChange -= HandleChange;
+
+    private async Task LogoutAsync()
+    {
+        await Api.LogoutAsync();
+        Nav.NavigateTo("/login");
+    }
 }
