@@ -57,6 +57,29 @@ using (var scope = app.Services.CreateScope())
                 DiaChi = "Quy Nhơn, Gia Lai"
             });
         }
+        if (!db.HoSoNguoiDungs.Any(x => x.MaTaiKhoan == 3))
+        {
+            db.HoSoNguoiDungs.Add(new HoSoNguoiDung
+            {
+                MaTaiKhoan = 3,
+                HoTen = "Chủ xe Mẫu (Minh Anh)",
+                SoDienThoai = "0900000003",
+                Email = "customer@evcharge.local",
+                DiaChi = "Quy Nhơn, Gia Lai"
+            });
+        }
+        if (!db.PhuongTiens.Any(x => x.MaTaiKhoan == 3))
+        {
+            db.PhuongTiens.Add(new PhuongTien
+            {
+                BienSo = "81A-686.86",
+                HangXe = "EV Motors",
+                DongXe = "EV-8",
+                DungLuongPin = 87.7m,
+                MaTaiKhoan = 3,
+                MaLoaiDauSac = 1
+            });
+        }
         db.SaveChanges();
     }
 }
