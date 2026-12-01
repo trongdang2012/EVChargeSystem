@@ -1,0 +1,15 @@
+@page "/vehicle-sim"
+
+<PageTitle>Taplo Xe điện (Máy 3) — VinCharge SOA</PageTitle>
+
+<div class="mb-3 d-flex justify-space-between align-center flex-wrap gap-2">
+    <div>
+        <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Thiết bị 3: Màn hình Xe điện (EV Cockpit)</MudText>
+        <MudText Typo="Typo.body2">Mở riêng trang này trên Máy 3 khi trình diễn 3 máy tính tách biệt</MudText>
+    </div>
+    <MudButton Variant="Variant.Outlined" Href="/kiosk" StartIcon="@Icons.Material.Filled.ViewColumn">Xem gộp Xe + Trụ</MudButton>
+</div>
+
+<div style="max-width:620px; margin:0 auto;">
+    <VehicleCockpitPanel />
+</div>

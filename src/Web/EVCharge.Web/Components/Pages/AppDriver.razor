@@ -1,0 +1,198 @@
+@page "/app"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject SimulatorService Sim
+@inject ISnackbar Snackbar
+@implements IDisposable
+
+<PageTitle>App Tài xế (VinFast Style) — VinCharge SOA</PageTitle>
+
+@if (!Auth.IsAuthenticated || !Auth.MaTaiKhoan.HasValue)
+{
+    <MudAlert Severity="Severity.Warning" Style="border-radius:14px;">
+        Vui lòng <MudLink Href="/login">đăng nhập</MudLink> để sử dụng App Tài xế và quét QR kích hoạt trụ sạc.
+    </MudAlert>
+}
+else
+{
+    <MudPaper Class="vf-phone-shell" Elevation="0">
+        <!-- HEADER APP VINFAST STYLE -->
+        <div class="pa-5" style="background: linear-gradient(145deg, #0B192C 0%, #0E7C61 100%); color:#FFFFFF;">
+            <div class="d-flex justify-space-between align-center mb-3">
+                <div>
+                    <div style="font-size:11px; color:#7EE2B8; font-weight:700; letter-spacing:0.8px;">XIN CHÀO CHỦ XE</div>
+                    <div style="font-size:18px; font-weight:800;">@(Auth.HoTen ?? Auth.Email)</div>
+                </div>
+                <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.16); color:#fff; font-weight:700;">
+                    @Sim.SelectedCharger.TenTram
+                </MudChip>
+            </div>
+
+            <!-- THẺ XE + VÒNG PIN TRỰC TIẾP -->
+            <MudPaper Class="pa-4" Style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.18); border-radius:18px; color:#fff;" Elevation="0">
+                <div class="d-flex justify-space-between align-center">
+                    <div>
+                        <div style="font-size:12px; color:#CBD5E1;">Phương tiện của bạn</div>
+                        <div style="font-size:16px; font-weight:800;">@Sim.ActiveVehicleLabel</div>
+                        <div style="font-size:13px; color:#7EE2B8; margin-top:4px;">
+                            Quãng đường: <b>~@Sim.EstimatedRangeKm.ToString("0") km</b>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div style="font-size:28px; font-weight:900; color:#00E5B4; line-height:1;">@Sim.CurrentSoc.ToString("0")%</div>
+                        <div style="font-size:11px; color:#CBD5E1;">Mức pin</div>
+                    </div>
+                </div>
+                <MudProgressLinear Value="@((double)Sim.CurrentSoc)" Color="Color.Success" Size="Size.Medium" Rounded="true" Class="mt-3" Striped="Sim.IsCharging" />
+            </MudPaper>
+        </div>
+
+        <!-- THÂN APP -->
+        <div class="pa-4">
+            @if (!string.IsNullOrEmpty(_scanMsg))
+            {
+                <MudAlert Severity="@(_scanOk ? Severity.Success : Severity.Error)" Dense="true" Class="mb-3" Style="border-radius:12px;">
+                    @_scanMsg
+                </MudAlert>
+            }
+
+            @if (_vehicles.Count > 0)
+            {
+                <MudSelect T="long" Value="_selectedVehicleId" ValueChanged="OnVehicleChanged"
+                           Label="Chọn xe đang đi sạc" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Disabled="Sim.IsCharging" Class="mb-3" FullWidth>
+                    @foreach (var v in _vehicles)
+                    {
+                        <MudSelectItem T="long" Value="@v.MaPhuongTien">@v.BienSo — @v.HangXe @v.DongXe (@((v.DungLuongPin ?? 75m).ToString("0")) kWh)</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+
+            <!-- BƯỚC QUÉT MÃ QR TRỤ SẠC -->
+            <MudPaper Class="pa-4 mb-3" Outlined="true" Style="border-radius:16px; background:#FFFFFF;">
+                <div class="d-flex justify-space-between align-center mb-2">
+                    <span style="font-weight:800; color:#0B192C;">Quét mã QR trên trụ sạc</span>
+                    <MudChip T="string" Size="Size.Small" Color="@(Sim.CablePlugged ? Color.Success : Color.Default)">
+                        @(Sim.CablePlugged ? "Dây đã cắm" : "Chưa cắm dây")
+                    </MudChip>
+                </div>
+                <div class="d-flex gap-2 align-center">
+                    <MudTextField @bind-Value="_qrInput" Label="Mã QR trụ (vd: EV-TRU-03)" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ScanQr"
+                               StartIcon="@Icons.Material.Filled.QrCodeScanner" Style="border-radius:12px; height:40px; white-space:nowrap;">
+                        Quét QR
+                    </MudButton>
+                </div>
+                <div class="d-flex gap-1 mt-2 flex-wrap">
+                    @foreach (var ch in Sim.Chargers)
+                    {
+                        <MudChip T="string" Size="Size.Small" OnClick="@(() => { _qrInput = ch.QrCode; ScanQr(); })" Style="cursor:pointer;">
+                            @ch.QrCode
+                        </MudChip>
+                    }
+                </div>
+            </MudPaper>
+
+            <!-- THÔNG SỐ PHIÊN SẠC & CHI PHÍ TẠM TÍNH -->
+            <MudGrid Spacing="2" Class="mb-3">
+                <MudItem xs="4">
+                    <div class="vf-stat-pill text-center">
+                        <div style="font-size:11px; color:#64748B;">Công suất</div>
+                        <b style="color:#0E7C61; font-size:15px;">@Sim.InstantPowerKw.ToString("0.0") kW</b>
+                    </div>
+                </MudItem>
+                <MudItem xs="4">
+                    <div class="vf-stat-pill text-center">
+                        <div style="font-size:11px; color:#64748B;">Đã nạp</div>
+                        <b style="color:#0B192C; font-size:15px;">@Sim.EnergyDeliveredKwh.ToString("0.00") kWh</b>
+                    </div>
+                </MudItem>
+                <MudItem xs="4">
+                    <div class="vf-stat-pill text-center" style="background:#E6F7F3; border-color:#94D3BC;">
+                        <div style="font-size:11px; color:#0E7C61;">Tạm tính</div>
+                        <b style="color:#0E7C61; font-size:15px;">@Sim.EstimatedCostVnd.ToString("N0")đ</b>
+                    </div>
+                </MudItem>
+            </MudGrid>
+
+            <!-- NÚT BẮT ĐẦU / DỪNG SẠC -->
+            @if (!Sim.IsCharging)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Size="Size.Large"
+                           StartIcon="@Icons.Material.Filled.ElectricBolt" OnClick="StartFromAppAsync"
+                           Style="border-radius:16px; height:52px; font-weight:800; font-size:15px; background:linear-gradient(90deg,#0E7C61,#00B18F);">
+                    Kích hoạt Sạc ngay
+                </MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Error" FullWidth Size="Size.Large"
+                           StartIcon="@Icons.Material.Filled.StopCircle" OnClick="StopFromAppAsync"
+                           Style="border-radius:16px; height:52px; font-weight:800; font-size:15px;">
+                    Dừng sạc &amp; Thanh toán (@Sim.EstimatedCostVnd.ToString("N0") đ)
+                </MudButton>
+            }
+
+            <div class="d-flex justify-space-between mt-3">
+                <MudButton Size="Size.Small" Variant="Variant.Text" Href="/history" StartIcon="@Icons.Material.Filled.ReceiptLong">Hóa đơn &amp; Lịch sử</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Href="/kiosk" StartIcon="@Icons.Material.Filled.Cable">Mở Cụm Xe/Trụ</MudButton>
+            </div>
+        </div>
+    </MudPaper>
+}
+
+@code {
+    private List<VehicleDto> _vehicles = [];
+    private long _selectedVehicleId;
+    private string _qrInput = "EV-TRU-03";
+    private string? _scanMsg;
+    private bool _scanOk;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sim.OnUpdated += HandleUpdate;
+        _qrInput = Sim.SelectedCharger.QrCode;
+        if (Auth.MaTaiKhoan.HasValue)
+        {
+            var res = await Api.ListVehiclesAsync(Auth.MaTaiKhoan.Value);
+            if (res.Success && res.Data is { Count: > 0 })
+            {
+                _vehicles = res.Data;
+                OnVehicleChanged(_vehicles[0].MaPhuongTien);
+            }
+        }
+    }
+
+    private void OnVehicleChanged(long id)
+    {
+        _selectedVehicleId = id;
+        var v = _vehicles.FirstOrDefault(x => x.MaPhuongTien == id);
+        if (v is not null)
+            Sim.SelectVehicle($"{v.HangXe} {v.DongXe} ({v.BienSo})", v.DungLuongPin ?? 75m);
+    }
+
+    private void ScanQr()
+    {
+        var (ok, msg) = Sim.VerifyQrFromApp(_qrInput);
+        _scanOk = ok;
+        _scanMsg = msg;
+    }
+
+    private async Task StartFromAppAsync()
+    {
+        if (!Auth.MaTaiKhoan.HasValue) return;
+        var (ok, msg) = await Sim.StartChargingAsync(Auth.MaTaiKhoan.Value, Auth.HoTen ?? Auth.Email ?? "Khách hàng");
+        _scanOk = ok;
+        _scanMsg = msg;
+        Snackbar.Add(msg, ok ? Severity.Success : Severity.Warning);
+    }
+
+    private async Task StopFromAppAsync()
+    {
+        await Sim.StopChargingAsync("NGUOI_DUNG_DUNG");
+        Snackbar.Add("Đã dừng sạc và ghi nhận thanh toán/báo cáo!", Severity.Success);
+    }
+
+    private void HandleUpdate() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Sim.OnUpdated -= HandleUpdate;
+}

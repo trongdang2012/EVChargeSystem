@@ -1,26 +1,94 @@
 html, body {
     font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
-    background-color: #F5F7FA;
+    background-color: #F3F6FA;
+    color: #0F172A;
 }
 
 .mud-drawer .mud-nav-link {
-    color: #E2E8F0 !important;
-    border-radius: 8px;
-    margin: 2px 10px;
+    color: #CBD5E1 !important;
+    border-radius: 12px;
+    margin: 3px 10px;
+    transition: all 0.18s ease;
 }
 
 .mud-drawer .mud-nav-link.active {
-    background-color: rgba(27, 127, 90, 0.35) !important;
+    background: linear-gradient(90deg, rgba(0, 177, 143, 0.28) 0%, rgba(20, 108, 83, 0.12) 100%) !important;
     color: #FFFFFF !important;
     font-weight: 700 !important;
-    border-left: 4px solid #7EE2B8;
+    border-left: 4px solid #00D4AA;
 }
 
 .mud-drawer .mud-nav-link:hover {
-    background-color: rgba(255, 255, 255, 0.08) !important;
+    background-color: rgba(255, 255, 255, 0.07) !important;
 }
 
 .ev-card {
-    border-radius: 12px !important;
+    border-radius: 18px !important;
     border: 1px solid #E2E8F0;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05) !important;
+}
+
+.vf-hero {
+    border-radius: 22px !important;
+    background: linear-gradient(135deg, #0B192C 0%, #103742 52%, #0E6E58 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 14px 36px rgba(11, 25, 44, 0.22) !important;
+}
+
+.vf-cockpit {
+    border-radius: 20px !important;
+    background: radial-gradient(circle at top right, #162944 0%, #0B1220 70%) !important;
+    color: #F8FAFC !important;
+    border: 1px solid #1E293B;
+    box-shadow: 0 14px 34px rgba(11, 18, 32, 0.35) !important;
+}
+
+.vf-kiosk {
+    border-radius: 20px !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%) !important;
+    border: 2px solid #CBD5E1;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08) !important;
+}
+
+.vf-phone-shell {
+    max-width: 480px;
+    margin: 0 auto;
+    border-radius: 28px !important;
+    border: 6px solid #0F172A;
+    background: #F8FAFC !important;
+    overflow: hidden;
+    box-shadow: 0 22px 48px rgba(15, 23, 42, 0.22) !important;
+}
+
+.vf-stat-pill {
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+}
+
+.vf-stat-pill-dark {
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@keyframes pulseGlow {
+    0% { opacity: 0.65; }
+    50% { opacity: 1; }
+    100% { opacity: 0.65; }
+}
+
+@keyframes flowDash {
+    to { stroke-dashoffset: -36; }
+}
+
+.cable-flowing {
+    stroke-dasharray: 12 6;
+    animation: flowDash 0.8s linear infinite;
+}
+
+.led-pulse {
+    animation: pulseGlow 1.4s ease-in-out infinite;
 }

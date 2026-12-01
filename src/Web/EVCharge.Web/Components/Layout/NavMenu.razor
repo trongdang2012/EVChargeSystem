@@ -1,36 +1,47 @@
-﻿@inject AuthSessionState Auth
+@inject AuthSessionState Auth
 @implements IDisposable
 
 <MudNavMenu Class="pt-3" Color="Color.Inherit">
-    <div class="px-4 pb-3">
-        <MudText Typo="Typo.caption" Style="color:#94A3B8; letter-spacing:1px; font-weight:700;">ĐIỀU HƯỚNG HỆ THỐNG</MudText>
+    <div class="px-4 pb-2">
+        <MudText Typo="Typo.caption" Style="color:#64748B; letter-spacing:1.1px; font-weight:800;">TRÌNH DIỄN 3 THIẾT BỊ</MudText>
     </div>
 
-    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Tổng quan hệ thống</MudNavLink>
+    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Trung tâm Điều khiển</MudNavLink>
+    <MudNavLink Href="/app" Icon="@Icons.Material.Filled.PhoneIphone">1. App Tài xế (VinFast)</MudNavLink>
+    <MudNavLink Href="/kiosk" Icon="@Icons.Material.Filled.Cable">2. Cụm Xe &amp; Trụ (2-in-1)</MudNavLink>
+    <MudNavLink Href="/charger" Icon="@Icons.Material.Filled.EvStation">2a. Màn hình Trụ sạc riêng</MudNavLink>
+    <MudNavLink Href="/vehicle-sim" Icon="@Icons.Material.Filled.DirectionsCar">2b. Taplo Xe điện riêng</MudNavLink>
+
+    <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
 
     @if (!Auth.IsAuthenticated)
     {
+        <div class="px-4 py-1">
+            <MudText Typo="Typo.caption" Style="color:#64748B; letter-spacing:1px; font-weight:800;">TÀI KHOẢN</MudText>
+        </div>
         <MudNavLink Href="/login" Icon="@Icons.Material.Filled.Login">Đăng nhập</MudNavLink>
         <MudNavLink Href="/register" Icon="@Icons.Material.Filled.PersonAdd">Đăng ký tài khoản</MudNavLink>
         <MudNavLink Href="/forgot-password" Icon="@Icons.Material.Filled.HelpOutline">Quên mật khẩu</MudNavLink>
     }
     else
     {
-        <MudNavLink Href="/simulator" Icon="@Icons.Material.Filled.ElectricBolt">Mô phỏng Xe &amp; Trụ sạc</MudNavLink>
-
+        <div class="px-4 py-1">
+            <MudText Typo="Typo.caption" Style="color:#00E5B4; letter-spacing:1px; font-weight:800;">DỊCH VỤ CÁ NHÂN</MudText>
+        </div>
         @if (Auth.VaiTro == "KHACH_HANG")
         {
-            <MudNavLink Href="/vehicles" Icon="@Icons.Material.Filled.DirectionsCar">Xe điện của tôi</MudNavLink>
+            <MudNavLink Href="/vehicles" Icon="@Icons.Material.Filled.ElectricCar">Xe điện của tôi</MudNavLink>
         }
-
-        <MudNavLink Href="/history" Icon="@Icons.Material.Filled.History">Lịch sử sạc &amp; Giao dịch</MudNavLink>
+        <MudNavLink Href="/history" Icon="@Icons.Material.Filled.History">Lịch sử sạc &amp; Hóa đơn</MudNavLink>
         <MudNavLink Href="/notifications" Icon="@Icons.Material.Filled.NotificationsActive">Thông báo cá nhân</MudNavLink>
+        <MudNavLink Href="/profile" Icon="@Icons.Material.Filled.Badge">Hồ sơ cá nhân</MudNavLink>
+        <MudNavLink Href="/change-password" Icon="@Icons.Material.Filled.Key">Đổi mật khẩu</MudNavLink>
 
         @if (Auth.IsStaffOrAdmin)
         {
-            <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.12);" />
+            <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
             <div class="px-4 py-1">
-                <MudText Typo="Typo.caption" Style="color:#94D3BC; letter-spacing:0.8px; font-weight:700;">VẬN HÀNH &amp; QUẢN TRỊ</MudText>
+                <MudText Typo="Typo.caption" Style="color:#FBBF24; letter-spacing:1px; font-weight:800;">VẬN HÀNH &amp; QUẢN TRỊ</MudText>
             </div>
             <MudNavLink Href="/alerts" Icon="@Icons.Material.Filled.WarningAmber">Cảnh báo thiết bị sạc</MudNavLink>
         }
@@ -40,13 +51,6 @@
             <MudNavLink Href="/admin/users" Icon="@Icons.Material.Filled.ManageAccounts">Người dùng &amp; Phân quyền</MudNavLink>
             <MudNavLink Href="/admin/reports" Icon="@Icons.Material.Filled.BarChart">Báo cáo Doanh thu &amp; Tải</MudNavLink>
         }
-
-        <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.12);" />
-        <div class="px-4 py-1">
-            <MudText Typo="Typo.caption" Style="color:#94A3B8; letter-spacing:0.8px; font-weight:700;">TÀI KHOẢN CÁ NHÂN</MudText>
-        </div>
-        <MudNavLink Href="/profile" Icon="@Icons.Material.Filled.Badge">Hồ sơ cá nhân</MudNavLink>
-        <MudNavLink Href="/change-password" Icon="@Icons.Material.Filled.Key">Đổi mật khẩu</MudNavLink>
     }
 </MudNavMenu>
 

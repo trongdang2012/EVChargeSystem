@@ -1,135 +1,125 @@
-﻿@page "/"
+@page "/"
 @inject AuthSessionState Auth
 @inject EvChargeApiClient Api
 @inject SimulatorService Sim
-@inject NavigationManager Nav
 
-<PageTitle>Tổng quan — EVCharge SOA</PageTitle>
+<PageTitle>Trung tâm Điều khiển — VinCharge SOA</PageTitle>
 
-<MudPaper Class="pa-5 mb-5 ev-card" Elevation="1" Style="background: linear-gradient(120deg, #1F3A5F 0%, #1B7F5A 100%); color: white;">
+<MudPaper Class="pa-6 mb-5 vf-hero" Elevation="0">
     <MudGrid Class="align-center">
         <MudItem xs="12" md="8">
-            <MudText Typo="Typo.overline" Style="color:#94D3BC; font-weight:700;">HỆ THỐNG QUẢN LÝ MẠNG LƯỚI TRẠM SẠC XE ĐIỆN (SOA)</MudText>
-            <MudText Typo="Typo.h4" Style="font-weight:800;" Class="mt-1 mb-2">
-                @(Auth.IsAuthenticated ? $"Xin chào, {Auth.HoTen ?? Auth.Email}!" : "Chào mừng đến với EVCharge SOA")
-            </MudText>
-            <MudText Typo="Typo.body1" Style="opacity:0.92;">
-                Giao diện Blazor + MudBlazor kết nối qua API Gateway (:5100) tới các dịch vụ độc lập và mô-đun Mô phỏng Xe điện &amp; Trụ sạc.
-            </MudText>
-        </MudItem>
-        <MudItem xs="12" md="4" Class="d-flex justify-md-end align-center gap-2 flex-wrap">
-            <MudChip T="string" Color="@(_gatewayUp ? Color.Success : Color.Error)" Variant="Variant.Filled" Icon="@Icons.Material.Filled.Hub">
-                Gateway (:5100): @(_gatewayUp ? "Đang hoạt động" : "Chưa kết nối")
+            <MudChip T="string" Size="Size.Small" Style="background:rgba(0,229,180,0.18); color:#00E5B4; font-weight:700;" Class="mb-2">
+                HỆ SINH THÁI TRẠM SẠC XE ĐIỆN SOA (.NET 10)
             </MudChip>
-            @if (!Auth.IsAuthenticated)
-            {
-                <MudButton Variant="Variant.Filled" Color="Color.Warning" Href="/login" StartIcon="@Icons.Material.Filled.Login">Đăng nhập ngay</MudButton>
-            }
-            else
-            {
-                <MudButton Variant="Variant.Filled" Color="Color.Warning" Href="/simulator" StartIcon="@Icons.Material.Filled.ElectricBolt">Mở Mô phỏng sạc</MudButton>
-            }
+            <MudText Typo="Typo.h4" Style="font-weight:800; line-height:1.2;" Class="mb-2">
+                @(Auth.IsAuthenticated ? $"Xin chào, {Auth.HoTen ?? Auth.Email}" : "Trải nghiệm Sạc thông minh & Demo 3 Thiết bị")
+            </MudText>
+            <MudText Typo="Typo.body1" Style="color:#CBD5E1; max-width:680px;">
+                Đồng bộ thời gian thực giữa <b>App Tài xế</b>, <b>Trụ sạc công cộng (OCPP)</b> và <b>Taplo Xe điện</b> thông qua API Gateway (:5100).
+            </MudText>
+            <div class="d-flex gap-3 mt-4 flex-wrap">
+                <MudButton Variant="Variant.Filled" Size="Size.Large" Href="/app" StartIcon="@Icons.Material.Filled.PhoneIphone"
+                           Style="background:#00B18F; color:#fff; border-radius:14px; font-weight:700;">
+                    Mở App Tài xế (Máy 1)
+                </MudButton>
+                <MudButton Variant="Variant.Outlined" Size="Size.Large" Href="/kiosk" StartIcon="@Icons.Material.Filled.Cable"
+                           Style="border-color:#00E5B4; color:#00E5B4; border-radius:14px; font-weight:700;">
+                    Mở Cụm Xe &amp; Trụ (Máy 2)
+                </MudButton>
+                @if (!Auth.IsAuthenticated)
+                {
+                    <MudButton Variant="Variant.Text" Size="Size.Large" Href="/login" Style="color:#FFFFFF; font-weight:600;">
+                        Đăng nhập →
+                    </MudButton>
+                }
+            </div>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-4" Style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:16px; color:#fff;">
+                <div class="d-flex justify-space-between align-center mb-2">
+                    <span style="font-size:12px; color:#94A3B8; font-weight:700;">TRẠNG THÁI GATEWAY</span>
+                    <MudChip T="string" Size="Size.Small" Color="@(_gatewayUp ? Color.Success : Color.Error)">
+                        @(_gatewayUp ? "Online :5100" : "Offline")
+                    </MudChip>
+                </div>
+                <div class="d-flex justify-space-between align-center mb-2">
+                    <span style="font-size:12px; color:#94A3B8; font-weight:700;">TRỤ ĐANG CHỌN</span>
+                    <span style="font-weight:700;">@Sim.SelectedCharger.QrCode</span>
+                </div>
+                <div class="d-flex justify-space-between align-center mb-2">
+                    <span style="font-size:12px; color:#94A3B8; font-weight:700;">DÂY SẠC</span>
+                    <span style="font-weight:700; color:@(Sim.CablePlugged ? "#00E5B4" : "#CBD5E1");">
+                        @(Sim.CablePlugged ? "Đã cắm vào xe" : "Chưa cắm")
+                    </span>
+                </div>
+                <div class="d-flex justify-space-between align-center">
+                    <span style="font-size:12px; color:#94A3B8; font-weight:700;">PIN XE (SOC)</span>
+                    <span style="font-weight:800; font-size:18px; color:#00E5B4;">@Sim.CurrentSoc.ToString("0.0")%</span>
+                </div>
+            </MudPaper>
         </MudItem>
     </MudGrid>
 </MudPaper>
 
+<MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;" Class="mb-3">
+    Kịch bản Demo 3 thiết bị (Mở trên 2 hoặc 3 máy / tab cùng lúc)
+</MudText>
+
 <MudGrid Spacing="3">
-    <MudItem xs="12" sm="6" md="3">
-        <MudCard Class="ev-card pa-4" Elevation="1">
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">TRẠNG THÁI MÔ PHỎNG</MudText>
-            <MudText Typo="Typo.h5" Color="Color.Primary" Style="font-weight:800;" Class="my-1">
-                @(Sim.IsCharging ? $"{Sim.CurrentSoc:0.0}% Pin" : Sim.OcppStatus)
-            </MudText>
-            <MudText Typo="Typo.body2">@Sim.SelectedCharger.TenTru</MudText>
+    <MudItem xs="12" md="4">
+        <MudCard Class="ev-card pa-5 h-100 d-flex flex-column justify-space-between">
+            <div>
+                <MudAvatar Style="background:#E6F7F3; color:#0E7C61;" Size="Size.Large" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.PhoneIphone" />
+                </MudAvatar>
+                <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">Máy 1: App Tài xế (VinFast Style)</MudText>
+                <MudText Typo="Typo.body2" Style="color:#475569;" Class="mb-4">
+                    Khách hàng tìm trạm, quét mã QR trên trụ (<code>@Sim.SelectedCharger.QrCode</code>), kích hoạt sạc, xem vòng tròn % pin &amp; tiền tạm tính.
+                </MudText>
+            </div>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Href="/app" Style="border-radius:12px;">Mở App Tài xế (/app)</MudButton>
         </MudCard>
     </MudItem>
-    <MudItem xs="12" sm="6" md="3">
-        <MudCard Class="ev-card pa-4" Elevation="1">
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">VAI TRÒ ĐĂNG NHẬP</MudText>
-            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;" Class="my-1">
-                @(Auth.IsAuthenticated ? Auth.VaiTro : "KHÁCH (ẨN DANH)")
-            </MudText>
-            <MudText Typo="Typo.body2">@(Auth.IsAuthenticated ? $"Mã tài khoản: #{Auth.MaTaiKhoan}" : "Vui lòng đăng nhập")</MudText>
+
+    <MudItem xs="12" md="4">
+        <MudCard Class="ev-card pa-5 h-100 d-flex flex-column justify-space-between">
+            <div>
+                <MudAvatar Style="background:#E8EFF7; color:#0B192C;" Size="Size.Large" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.Cable" />
+                </MudAvatar>
+                <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">Máy 2: Cụm Trụ sạc &amp; Xe điện</MudText>
+                <MudText Typo="Typo.body2" Style="color:#475569;" Class="mb-4">
+                    Cắm dây từ trụ sang xe, hiển thị mã QR trụ, đồng hồ V/A/kWh, Taplo xe Dark Cockpit và nút tiêm lỗi OCPP, thử chuyển số D.
+                </MudText>
+            </div>
+            <div class="d-flex flex-column gap-2">
+                <MudButton Variant="Variant.Filled" Color="Color.Secondary" FullWidth Href="/kiosk" Style="border-radius:12px;">Mở chung Xe + Trụ (/kiosk)</MudButton>
+                <div class="d-flex gap-2">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small" FullWidth Href="/charger">Chỉ Trụ (/charger)</MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" FullWidth Href="/vehicle-sim">Chỉ Xe (/vehicle-sim)</MudButton>
+                </div>
+            </div>
         </MudCard>
     </MudItem>
-    <MudItem xs="12" sm="6" md="3">
-        <MudCard Class="ev-card pa-4" Elevation="1">
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">THÔNG BÁO CHƯA ĐỌC</MudText>
-            <MudText Typo="Typo.h5" Color="@(Auth.UnreadNotifications > 0 ? Color.Error : Color.Success)" Style="font-weight:800;" Class="my-1">
-                @Auth.UnreadNotifications
-            </MudText>
-            <MudText Typo="Typo.body2">Đồng bộ từ Notification (:5111)</MudText>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6" md="3">
-        <MudCard Class="ev-card pa-4" Elevation="1">
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;">DỊCH VỤ CỦA TRỌNG</MudText>
-            <MudText Typo="Typo.h5" Color="Color.Primary" Style="font-weight:800;" Class="my-1">4 / 11 Services</MudText>
-            <MudText Typo="Typo.body2">Auth • User • Report • Notify</MudText>
+
+    <MudItem xs="12" md="4">
+        <MudCard Class="ev-card pa-5 h-100 d-flex flex-column justify-space-between">
+            <div>
+                <MudAvatar Style="background:#FEF2F2; color:#E11D48;" Size="Size.Large" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.MonitorHeart" />
+                </MudAvatar>
+                <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">Máy 3: Giám sát &amp; Quản trị</MudText>
+                <MudText Typo="Typo.body2" Style="color:#475569;" Class="mb-4">
+                    Nhân viên/Admin nhận cảnh báo đỏ ngay khi trụ báo lỗi, chuyển bảo trì trụ và theo dõi doanh thu tự động trên Report.
+                </MudText>
+            </div>
+            <div class="d-flex gap-2">
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" FullWidth Href="/alerts" Style="border-radius:12px;">Cảnh báo (/alerts)</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" FullWidth Href="/admin/reports" Style="border-radius:12px;">Doanh thu</MudButton>
+            </div>
         </MudCard>
     </MudItem>
 </MudGrid>
-
-<MudPaper Class="pa-5 mt-5 ev-card" Elevation="1">
-    <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:700;" Class="mb-3">Truy cập nhanh các chức năng đã sẵn sàng</MudText>
-    <MudGrid Spacing="2">
-        @if (!Auth.IsAuthenticated)
-        {
-            <MudItem xs="12" md="4">
-                <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Login" Href="/login" Class="py-3">
-                    Đăng nhập hệ thống
-                </MudButton>
-            </MudItem>
-            <MudItem xs="12" md="4">
-                <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PersonAdd" Href="/register" Class="py-3">
-                    Đăng ký tài khoản khách hàng
-                </MudButton>
-            </MudItem>
-            <MudItem xs="12" md="4">
-                <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.LockReset" Href="/forgot-password" Class="py-3">
-                    Khôi phục mật khẩu bằng OTP
-                </MudButton>
-            </MudItem>
-        }
-        else
-        {
-            <MudItem xs="12" sm="6" md="3">
-                <MudButton FullWidth Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.ElectricBolt" Href="/simulator" Class="py-3">
-                    Mô phỏng Sạc &amp; Trụ
-                </MudButton>
-            </MudItem>
-            @if (Auth.VaiTro == "KHACH_HANG")
-            {
-                <MudItem xs="12" sm="6" md="3">
-                    <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.DirectionsCar" Href="/vehicles" Class="py-3">
-                        Quản lý Xe điện
-                    </MudButton>
-                </MudItem>
-            }
-            @if (Auth.IsStaffOrAdmin)
-            {
-                <MudItem xs="12" sm="6" md="3">
-                    <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.WarningAmber" Href="/alerts" Class="py-3">
-                        Cảnh báo thiết bị
-                    </MudButton>
-                </MudItem>
-            }
-            @if (Auth.IsAdmin)
-            {
-                <MudItem xs="12" sm="6" md="3">
-                    <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.ManageAccounts" Href="/admin/users" Class="py-3">
-                        Quản lý người dùng
-                    </MudButton>
-                </MudItem>
-                <MudItem xs="12" sm="6" md="3">
-                    <MudButton FullWidth Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.BarChart" Href="/admin/reports" Class="py-3">
-                        Báo cáo Doanh thu
-                    </MudButton>
-                </MudItem>
-            }
-        }
-    </MudGrid>
-</MudPaper>
 
 @code {
     private bool _gatewayUp;

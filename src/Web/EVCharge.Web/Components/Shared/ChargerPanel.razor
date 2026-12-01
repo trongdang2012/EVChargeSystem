@@ -1,0 +1,170 @@
+@inject SimulatorService Sim
+@inject ISnackbar Snackbar
+@implements IDisposable
+
+<MudPaper Class="pa-5 vf-kiosk h-100 d-flex flex-column justify-space-between" Elevation="0">
+    <div>
+        <!-- LED HEADER CỦA TRỤ SẠC -->
+        <div class="d-flex justify-space-between align-center mb-3 pb-3" style="border-bottom: 1px solid #E2E8F0;">
+            <div class="d-flex align-center gap-2">
+                <div class="@(Sim.IsCharging || Sim.OcppStatus == "FAULTED" ? "led-pulse" : "")"
+                     style="width:14px; height:14px; border-radius:50%; background:@LedHex(Sim.OcppStatus); box-shadow: 0 0 10px @LedHex(Sim.OcppStatus);"></div>
+                <div>
+                    <MudText Typo="Typo.subtitle1" Style="font-weight:800; color:#0B192C; line-height:1.1;">TRỤ SẠC CÔNG CỘNG (OCPP)</MudText>
+                    <MudText Typo="Typo.caption" Style="color:#64748B;">@Sim.SelectedCharger.TenTram</MudText>
+                </div>
+            </div>
+            <MudChip T="string" Size="Size.Small" Style="@($"background:{LedHex(Sim.OcppStatus)}; color:#fff; font-weight:700;")">
+                @Sim.OcppStatus
+            </MudChip>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Sim.ChargerAlert))
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Dense="true" Class="mb-3" Style="border-radius:12px; font-weight:600;">
+                @Sim.ChargerAlert
+            </MudAlert>
+        }
+
+        <MudSelect T="long" Value="@Sim.SelectedCharger.MaTruSac" ValueChanged="@(id => Sim.SelectCharger(id))"
+                   Label="Chọn trụ sạc mô phỏng" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   Disabled="@(Sim.IsCharging || Sim.CablePlugged)" Class="mb-3" FullWidth>
+            @foreach (var ch in Sim.Chargers)
+            {
+                <MudSelectItem T="long" Value="@ch.MaTruSac">@ch.TenTru (@ch.QrCode • @ch.CongSuatKw kW)</MudSelectItem>
+            }
+        </MudSelect>
+
+        <!-- MÃ QR ĐỊNH DANH TRỤ SẠC + ĐỒNG HỒ KỸ THUẬT -->
+        <MudGrid Spacing="2" Class="mb-3">
+            <MudItem xs="5">
+                <MudPaper Class="pa-2 text-center" Outlined="true" Style="border-radius:14px; background:#FFFFFF;">
+                    <!-- SVG QR Pattern đại diện mã trụ -->
+                    <svg viewBox="0 0 100 100" width="94" height="94" style="display:block; margin:0 auto;">
+                        <rect width="100" height="100" fill="#fff" />
+                        <rect x="6" y="6" width="26" height="26" fill="none" stroke="#0B192C" stroke-width="5" />
+                        <rect x="14" y="14" width="10" height="10" fill="#0E7C61" />
+                        <rect x="68" y="6" width="26" height="26" fill="none" stroke="#0B192C" stroke-width="5" />
+                        <rect x="76" y="14" width="10" height="10" fill="#0E7C61" />
+                        <rect x="6" y="68" width="26" height="26" fill="none" stroke="#0B192C" stroke-width="5" />
+                        <rect x="14" y="76" width="10" height="10" fill="#0E7C61" />
+                        <rect x="40" y="10" width="8" height="8" fill="#0B192C" /><rect x="52" y="18" width="8" height="8" fill="#0B192C" />
+                        <rect x="42" y="38" width="16" height="16" fill="#0E7C61" /><rect x="10" y="42" width="14" height="8" fill="#0B192C" />
+                        <rect x="70" y="44" width="18" height="8" fill="#0B192C" /><rect x="42" y="66" width="10" height="10" fill="#0B192C" />
+                        <rect x="62" y="62" width="12" height="12" fill="#0B192C" /><rect x="80" y="76" width="12" height="14" fill="#0B192C" />
+                        <rect x="42" y="84" width="14" height="8" fill="#0B192C" />
+                    </svg>
+                    <MudText Typo="Typo.caption" Style="font-weight:800; color:#0B192C; font-family:Consolas,monospace;">
+                        @Sim.SelectedCharger.QrCode
+                    </MudText>
+                    <div style="font-size:10.5px; color:@(Sim.QrVerified ? "#00B18F" : "#64748B"); font-weight:700;">
+                        @(Sim.QrVerified ? "✓ App đã quét QR" : "Quét trên App để sạc")
+                    </div>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="7">
+                <div class="d-flex flex-column gap-2">
+                    <div class="vf-stat-pill d-flex justify-space-between align-center">
+                        <span style="font-size:11.5px; color:#475569;">Công suất ra</span>
+                        <b style="color:#0E7C61; font-size:15px;">@Sim.InstantPowerKw.ToString("0.0") kW</b>
+                    </div>
+                    <div class="vf-stat-pill d-flex justify-space-between align-center">
+                        <span style="font-size:11.5px; color:#475569;">Điện áp / Dòng</span>
+                        <b style="color:#0B192C; font-size:13.5px;">@Sim.VoltageV.ToString("0") V / @Sim.CurrentA.ToString("0.0") A</b>
+                    </div>
+                    <div class="vf-stat-pill d-flex justify-space-between align-center">
+                        <span style="font-size:11.5px; color:#475569;">Công tơ phiên</span>
+                        <b style="color:#0B192C; font-size:15px;">@Sim.EnergyDeliveredKwh.ToString("0.00") kWh</b>
+                    </div>
+                </div>
+            </MudItem>
+        </MudGrid>
+    </div>
+
+    <!-- THAO TÁC TRÊN TRỤ SẠC -->
+    <div>
+        <div class="d-flex gap-2 flex-wrap mb-2">
+            @if (!Sim.CablePlugged)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.ElectricalServices"
+                           Disabled="@(Sim.OcppStatus is "FAULTED" or "UNAVAILABLE")"
+                           OnClick="PlugAsync" Style="border-radius:12px; font-weight:700; flex:1;">
+                    1. Cắm súng sạc vào Xe
+                </MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PowerOff"
+                           Disabled="Sim.IsCharging" OnClick="UnplugAsync" Style="border-radius:12px; font-weight:700; flex:1;">
+                    @(Sim.IsCharging ? "Khóa chốt đang sạc" : "4. Rút súng khỏi Xe")
+                </MudButton>
+            }
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Bolt"
+                       OnClick="@(() => FaultAsync("OVER_CURRENT", "Quá dòng đầu sạc — ngắt rơ-le"))" Style="border-radius:10px;">
+                Lỗi quá dòng
+            </MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.WifiOff"
+                       OnClick="@(() => FaultAsync("COMMUNICATION_LOST", "Mất kết nối OCPP Gateway"))" Style="border-radius:10px;">
+                Mất kết nối
+            </MudButton>
+            @if (Sim.OcppStatus is "FAULTED" or "UNAVAILABLE")
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.BuildCircle"
+                           OnClick="RecoverAsync" Style="border-radius:10px;">
+                    Khôi phục trụ
+                </MudButton>
+            }
+            else if (!Sim.IsCharging)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Warning"
+                           OnClick="@(() => Sim.SetMaintenanceAsync())">
+                    Bảo trì
+                </MudButton>
+            }
+        </div>
+    </div>
+</MudPaper>
+
+@code {
+    protected override void OnInitialized() => Sim.OnUpdated += HandleUpdate;
+    private void HandleUpdate() => InvokeAsync(StateHasChanged);
+
+    private async Task PlugAsync()
+    {
+        await Sim.PlugCableAsync();
+        Snackbar.Add($"Đã cắm súng {Sim.SelectedCharger.LoaiDauSac} vào xe. Hãy quét QR trên App!", Severity.Info);
+    }
+
+    private async Task UnplugAsync()
+    {
+        await Sim.UnplugCableAsync();
+        Snackbar.Add("Đã rút súng sạc an toàn.", Severity.Success);
+    }
+
+    private async Task FaultAsync(string code, string desc)
+    {
+        await Sim.InjectFaultAsync(code, desc);
+        Snackbar.Add($"Trụ báo lỗi {code} — Đã gửi cảnh báo!", Severity.Error);
+    }
+
+    private async Task RecoverAsync()
+    {
+        await Sim.RecoverChargerAsync();
+        Snackbar.Add("Trụ đã khôi phục trạng thái sẵn sàng.", Severity.Success);
+    }
+
+    private static string LedHex(string st) => st switch
+    {
+        "AVAILABLE" => "#00B18F",
+        "PREPARING" => "#0284C7",
+        "CHARGING" => "#E6A100",
+        "FINISHING" => "#10B981",
+        "FAULTED" => "#E11D48",
+        _ => "#64748B"
+    };
+
+    public void Dispose() => Sim.OnUpdated -= HandleUpdate;
+}

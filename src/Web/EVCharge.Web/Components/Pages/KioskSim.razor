@@ -1,0 +1,105 @@
+@page "/kiosk"
+@page "/simulator"
+@inject SimulatorService Sim
+@implements IDisposable
+
+<PageTitle>Cụm Trụ sạc &amp; Xe điện (2-in-1) — VinCharge SOA</PageTitle>
+
+<div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+    <div>
+        <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">
+            Mô phỏng Cụm Trụ sạc &amp; Xe điện (Thời gian thực)
+        </MudText>
+        <MudText Typo="Typo.body2" Style="color:#475569;">
+            Quy trình demo: <b>1. Cắm súng trên Trụ</b> → <b>2. Quét QR &amp; Bật sạc trên App (/app)</b> → <b>3. Theo dõi dòng điện &amp; Tiêm lỗi</b> → <b>4. Rút dây</b>
+        </MudText>
+    </div>
+    <div class="d-flex gap-2 align-center flex-wrap">
+        <MudSelect T="int" @bind-Value="Sim.TimeScale" Label="Tốc độ mô phỏng" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   Disabled="Sim.IsCharging" Style="min-width:170px; background:#fff;">
+            <MudSelectItem T="int" Value="1">1x (Thực tế)</MudSelectItem>
+            <MudSelectItem T="int" Value="30">30x (Nhanh)</MudSelectItem>
+            <MudSelectItem T="int" Value="60">60x (1s = 1 phút)</MudSelectItem>
+            <MudSelectItem T="int" Value="120">120x (Rất nhanh)</MudSelectItem>
+        </MudSelect>
+        <MudSwitch T="bool" @bind-Value="Sim.FullSoaMode" Color="Color.Primary" Label="Full SOA" />
+    </div>
+</div>
+
+<MudGrid Spacing="2" Class="align-stretch">
+    <!-- BÊN TRÁI: TRỤ SẠC -->
+    <MudItem xs="12" lg="5">
+        <ChargerPanel />
+    </MudItem>
+
+    <!-- Ở GIỮA: DÂY CÁP NỐI ĐỘNG GIỮA TRỤ VÀ XE -->
+    <MudItem xs="12" lg="2" Class="d-flex flex-column justify-center align-center py-2">
+        <div class="text-center mb-1" style="font-size:11.5px; font-weight:800; color:#475569;">
+            @(Sim.IsCharging ? "ĐANG TRUYỀN ĐIỆN" : (Sim.CablePlugged ? "ĐÃ KẾT NỐI CÁP" : "CHƯA CẮM DÂY"))
+        </div>
+        <svg viewBox="0 0 180 70" width="160" height="64">
+            @{
+                var cableColor = Sim.OcppStatus == "FAULTED"
+                    ? "#E11D48"
+                    : (Sim.IsCharging ? "#00B18F" : (Sim.CablePlugged ? "#0284C7" : "#CBD5E1"));
+            }
+            <circle cx="14" cy="35" r="8" fill="@cableColor" />
+            <circle cx="166" cy="35" r="8" fill="@cableColor" />
+            @if (Sim.CablePlugged)
+            {
+                <path d="M 22 35 C 65 10, 115 60, 158 35" fill="none" stroke="@cableColor" stroke-width="6"
+                      class="@(Sim.IsCharging ? "cable-flowing" : "")" stroke-linecap="round" />
+            }
+            else
+            {
+                <path d="M 22 35 C 65 55, 115 55, 158 35" fill="none" stroke="#CBD5E1" stroke-width="3" stroke-dasharray="6 6" />
+            }
+        </svg>
+        <MudChip T="string" Size="Size.Small" Color="@(Sim.CablePlugged ? Color.Primary : Color.Default)">
+            @Sim.SelectedCharger.LoaiDauSac
+        </MudChip>
+    </MudItem>
+
+    <!-- BÊN PHẢI: XE ĐIỆN -->
+    <MudItem xs="12" lg="5">
+        <VehicleCockpitPanel />
+    </MudItem>
+</MudGrid>
+
+<!-- NHẬT KÝ BẢN TIN OCPP & SOA -->
+<MudPaper Class="pa-4 mt-4 ev-card" Elevation="0">
+    <MudText Typo="Typo.subtitle1" Color="Color.Secondary" Style="font-weight:800;" Class="mb-2">
+        Nhật ký giao tiếp thời gian thực (Trụ ↔ Xe ↔ App ↔ SOA Services)
+    </MudText>
+    <div style="max-height:210px; overflow-y:auto; font-family:Consolas, monospace; font-size:12.5px; background:#0B1220; color:#E2E8F0; border-radius:12px; padding:12px;">
+        @if (Sim.Logs.Count == 0)
+        {
+            <div style="color:#94A3B8;">Sẵn sàng. Hãy bấm "1. Cắm súng sạc vào Xe" bên trái, sau đó mở App (/app) quét mã @Sim.SelectedCharger.QrCode.</div>
+        }
+        else
+        {
+            @foreach (var log in Sim.Logs)
+            {
+                <div style="margin-bottom:4px; color:@LogColor(log.Level);">
+                    [@log.TimeUtc.ToString("HH:mm:ss")] [@log.Source] @log.Message
+                </div>
+            }
+        }
+    </div>
+</MudPaper>
+
+@code {
+    protected override void OnInitialized() => Sim.OnUpdated += HandleUpdate;
+    private void HandleUpdate() => InvokeAsync(StateHasChanged);
+
+    private static string LogColor(string lvl) => lvl switch
+    {
+        "ERROR" => "#FB7185",
+        "WARN" => "#FBBF24",
+        "OK" => "#34D399",
+        "TELEMETRY" => "#38BDF8",
+        _ => "#CBD5E1"
+    };
+
+    public void Dispose() => Sim.OnUpdated -= HandleUpdate;
+}

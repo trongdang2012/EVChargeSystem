@@ -3,22 +3,22 @@
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
 
-<PageTitle>Đăng nhập — EVCharge SOA</PageTitle>
+<PageTitle>Đăng nhập — VinCharge SOA</PageTitle>
 
 <MudGrid Justify="Justify.Center" Class="mt-6">
     <MudItem xs="12" sm="8" md="5" lg="4">
-        <MudPaper Class="pa-6 ev-card" Elevation="2">
-            <div class="d-flex align-center mb-4">
-                <MudIcon Icon="@Icons.Material.Filled.EvStation" Color="Color.Primary" Size="Size.Large" Class="mr-2" />
-                <div>
-                    <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Đăng nhập EVCharge</MudText>
-                    <MudText Typo="Typo.caption" Color="Color.Default">Xác thực qua Auth Service (:5101)</MudText>
-                </div>
+        <MudPaper Class="pa-7 ev-card" Elevation="0">
+            <div class="text-center mb-5">
+                <MudAvatar Style="background:linear-gradient(135deg,#0B192C,#0E7C61); color:#00E5B4; width:58px; height:58px;" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.ElectricCar" Size="Size.Large" />
+                </MudAvatar>
+                <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Đăng nhập VinCharge</MudText>
+                <MudText Typo="Typo.body2" Style="color:#64748B;">Kết nối tài khoản chủ xe điện, nhân viên hoặc quản trị</MudText>
             </div>
 
             @if (!string.IsNullOrEmpty(_error))
             {
-                <MudAlert Severity="Severity.Error" Class="mb-4" Dense="true">@_error</MudAlert>
+                <MudAlert Severity="Severity.Error" Class="mb-4" Dense="true" Style="border-radius:12px;">@_error</MudAlert>
             }
 
             <MudTextField @bind-Value="_username" Label="Email hoặc Số điện thoại" Variant="Variant.Outlined"
@@ -27,21 +27,22 @@
             <MudTextField @bind-Value="_password" Label="Mật khẩu" Variant="Variant.Outlined" InputType="InputType.Password"
                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Lock" Class="mb-4" FullWidth />
 
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Size="Size.Large" Disabled="_loading" OnClick="SubmitAsync">
-                @(_loading ? "Đang đăng nhập..." : "Đăng nhập")
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Size="Size.Large" Disabled="_loading" OnClick="SubmitAsync"
+                       Style="border-radius:14px; height:48px; font-weight:700;">
+                @(_loading ? "Đang xác thực..." : "Đăng nhập")
             </MudButton>
 
             <div class="d-flex justify-space-between mt-4">
                 <MudLink Href="/forgot-password" Color="Color.Secondary">Quên mật khẩu?</MudLink>
-                <MudLink Href="/register" Color="Color.Primary" Style="font-weight:600;">Đăng ký tài khoản</MudLink>
+                <MudLink Href="/register" Color="Color.Primary" Style="font-weight:700;">Đăng ký tài khoản</MudLink>
             </div>
 
             <MudDivider Class="my-4" />
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight:700;" Class="mb-2 d-block">ĐIỀN NHANH TÀI KHOẢN DEV (MÔI TRƯỜNG TEST)</MudText>
+            <MudText Typo="Typo.caption" Style="color:#64748B; font-weight:700;" Class="mb-2 d-block">ĐIỀN NHANH TÀI KHOẢN DEMO</MudText>
             <div class="d-flex gap-2 flex-wrap">
-                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary"
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" Style="border-radius:10px;"
                            OnClick="@(() => { _username = "admin@evcharge.local"; _password = "Admin@12345"; })">Admin</MudButton>
-                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Style="border-radius:10px;"
                            OnClick="@(() => { _username = "staff@evcharge.local"; _password = "Staff@12345"; })">Nhân viên</MudButton>
             </div>
         </MudPaper>

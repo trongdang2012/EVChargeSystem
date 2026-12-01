@@ -1,4 +1,4 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 @inject AuthSessionState Auth
 @inject EvChargeApiClient Api
 @inject SimulatorService Sim
@@ -11,16 +11,31 @@
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudAppBar Elevation="2" Color="Color.Primary">
+    <MudAppBar Elevation="0" Style="background: linear-gradient(90deg, #0B192C 0%, #10494A 65%, #0E7C61 100%); border-bottom: 1px solid rgba(255,255,255,0.12);">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" />
-        <MudIcon Icon="@Icons.Material.Filled.EvStation" Class="mr-2" />
-        <MudText Typo="Typo.h6" Style="font-weight:700; letter-spacing:0.3px;">EVCharge SOA</MudText>
+        <MudIcon Icon="@Icons.Material.Filled.ElectricCar" Style="color:#00E5B4;" Class="mr-2" />
+        <MudText Typo="Typo.h6" Style="font-weight:800; letter-spacing:0.4px; color:#FFFFFF;">VinCharge<span style="color:#00E5B4;"> SOA</span></MudText>
+
+        <div class="d-none d-md-flex ml-6 gap-2">
+            <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.PhoneIphone" Href="/app">App Tài xế</MudButton>
+            <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.EvStation" Href="/kiosk">Cụm Xe &amp; Trụ</MudButton>
+        </div>
+
         @if (Sim.IsCharging)
         {
-            <MudChip T="string" Color="Color.Warning" Size="Size.Small" Class="ml-4" OnClick="@(() => Nav.NavigateTo("/simulator"))" Style="cursor:pointer; font-weight:700;">
-                Đang sạc mô phỏng: @Sim.CurrentSoc.ToString("0.0")%
+            <MudChip T="string" Color="Color.Success" Size="Size.Small" Class="ml-3 led-pulse" OnClick="@(() => Nav.NavigateTo("/app"))"
+                     Style="cursor:pointer; font-weight:700; background:#00B18F; color:#FFFFFF;">
+                Đang sạc: @Sim.CurrentSoc.ToString("0.0")% (@Sim.InstantPowerKw.ToString("0") kW)
             </MudChip>
         }
+        else if (Sim.OcppStatus == "FAULTED")
+        {
+            <MudChip T="string" Color="Color.Error" Size="Size.Small" Class="ml-3 led-pulse" OnClick="@(() => Nav.NavigateTo("/alerts"))"
+                     Style="cursor:pointer; font-weight:700;">
+                CẢNH BÁO TRỤ LỖI
+            </MudChip>
+        }
+
         <MudSpacer />
 
         @if (Auth.IsAuthenticated)
@@ -35,9 +50,9 @@
             <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="ml-2">
                 <ActivatorContent>
                     <MudButton Color="Color.Inherit" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.AccountCircle" Style="text-transform:none;">
-                        <div class="d-flex flex-column align-start" style="line-height:1.1;">
-                            <span style="font-weight:600;">@(Auth.HoTen ?? Auth.Email ?? $"Tài khoản #{Auth.MaTaiKhoan}")</span>
-                            <span style="font-size:11px; opacity:0.85;">@RoleLabel(Auth.VaiTro)</span>
+                        <div class="d-flex flex-column align-start" style="line-height:1.15;">
+                            <span style="font-weight:700;">@(Auth.HoTen ?? Auth.Email ?? $"Tài khoản #{Auth.MaTaiKhoan}")</span>
+                            <span style="font-size:11px; color:#7EE2B8;">@RoleLabel(Auth.VaiTro)</span>
                         </div>
                     </MudButton>
                 </ActivatorContent>
@@ -51,16 +66,17 @@
         }
         else
         {
-            <MudButton Color="Color.Inherit" Variant="Variant.Outlined" Size="Size.Small" Href="/login" Class="mr-2">Đăng nhập</MudButton>
-            <MudButton Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Small" Href="/register">Đăng ký</MudButton>
+            <MudButton Color="Color.Inherit" Variant="Variant.Outlined" Size="Size.Small" Href="/login" Class="mr-2" Style="border-radius:10px;">Đăng nhập</MudButton>
+            <MudButton Variant="Variant.Filled" Size="Size.Small" Href="/register" Style="background:#00B18F; color:#fff; border-radius:10px;">Đăng ký</MudButton>
         }
     </MudAppBar>
 
-    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2" Variant="DrawerVariant.Responsive" Color="Color.Secondary">
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Responsive"
+               Style="background:#0B192C; border-right: 1px solid rgba(255,255,255,0.08);">
         <NavMenu />
     </MudDrawer>
 
-    <MudMainContent Class="pa-4 pa-md-6" Style="min-height:100vh; background-color:#F5F7FA;">
+    <MudMainContent Class="pa-4 pa-md-6" Style="min-height:100vh; background-color:#F3F6FA;">
         <MudContainer MaxWidth="MaxWidth.ExtraLarge">
             @Body
         </MudContainer>
@@ -74,17 +90,17 @@
     {
         PaletteLight = new PaletteLight
         {
-            Primary = "#1B7F5A",
-            Secondary = "#1F3A5F",
-            Success = "#2E7D32",
+            Primary = "#0E7C61",
+            Secondary = "#0B192C",
+            Success = "#00B18F",
             Warning = "#E6A100",
-            Error = "#C0392B",
-            Background = "#F5F7FA",
+            Error = "#E11D48",
+            Background = "#F3F6FA",
             Surface = "#FFFFFF",
-            AppbarBackground = "#1B7F5A",
-            DrawerBackground = "#1F3A5F",
+            AppbarBackground = "#0B192C",
+            DrawerBackground = "#0B192C",
             DrawerText = "#E2E8F0",
-            DrawerIcon = "#94D3BC"
+            DrawerIcon = "#00E5B4"
         }
     };
 
@@ -107,7 +123,6 @@
     }
 
     private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
-
     private void HandleStateChanged() => InvokeAsync(StateHasChanged);
 
     private async Task HandleSimCompletedAsync()
@@ -127,7 +142,7 @@
     {
         "QUAN_TRI" => "Quản trị viên",
         "NHAN_VIEN" => "Nhân viên",
-        "KHACH_HANG" => "Khách hàng",
+        "KHACH_HANG" => "Chủ xe điện",
         _ => "Người dùng"
     };
 
