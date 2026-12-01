@@ -1,11 +1,12 @@
 @page "/login"
 @inject EvChargeApiClient Api
+@inject AuthSessionState Auth
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
 
 <PageTitle>Đăng nhập — EVCharge SOA</PageTitle>
 
-<MudGrid Justify="Justify.Center" Class="mt-6">
+<MudGrid Justify="Justify.Center" Class="mt-4">
     <MudItem xs="12" sm="8" md="5" lg="4">
         <MudPaper Class="pa-7 ev-card" Elevation="0">
             <div class="text-center mb-5">
@@ -40,11 +41,19 @@
             <MudDivider Class="my-4" />
             <MudText Typo="Typo.caption" Style="color:#64748B; font-weight:700;" Class="mb-2 d-block">ĐIỀN NHANH TÀI KHOẢN DEMO</MudText>
             <div class="d-flex gap-2 flex-wrap">
-                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" Style="border-radius:10px;"
-                           OnClick="@(() => { _username = "admin@evcharge.local"; _password = "Admin@12345"; })">Admin</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" Style="border-radius:10px; font-weight:700;"
+                           OnClick="@(() => { _username = "customer@evcharge.local"; _password = "Customer@12345"; })">Chủ xe (Khách)</MudButton>
                 <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Style="border-radius:10px;"
                            OnClick="@(() => { _username = "staff@evcharge.local"; _password = "Staff@12345"; })">Nhân viên</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" Style="border-radius:10px;"
+                           OnClick="@(() => { _username = "admin@evcharge.local"; _password = "Admin@12345"; })">Admin</MudButton>
             </div>
+
+            <MudDivider Class="my-4" />
+            <MudButton Variant="Variant.Text" Color="Color.Secondary" FullWidth StartIcon="@Icons.Material.Filled.Cable"
+                       Href="/kiosk" Style="border-radius:10px; text-transform:none; font-weight:700;">
+                Mở Cổng Trụ sạc &amp; Taplo Xe (Không cần đăng nhập)
+            </MudButton>
         </MudPaper>
     </MudItem>
 </MudGrid>
@@ -70,7 +79,8 @@
         if (res.Success)
         {
             Snackbar.Add("Đăng nhập thành công!", Severity.Success);
-            Nav.NavigateTo("/");
+            var target = Auth.VaiTro == "KHACH_HANG" ? "/app" : "/";
+            Nav.NavigateTo(target);
         }
         else
         {

@@ -1,0 +1,72 @@
+@inherits LayoutComponentBase
+@inject SimulatorService Sim
+@implements IDisposable
+
+<MudThemeProvider Theme="_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Style="background: linear-gradient(90deg, #091322 0%, #0F2942 60%, #0E6E58 100%); border-bottom: 1px solid rgba(255,255,255,0.12);">
+        <MudIcon Icon="@Icons.Material.Filled.EvStation" Style="color:#00E5B4;" Class="mr-2" />
+        <MudText Typo="Typo.h6" Style="font-weight:800; letter-spacing:0.3px; color:#FFFFFF;">
+            EVCharge<span style="color:#00E5B4;"> Thiết bị Demo</span>
+        </MudText>
+
+        <MudChip T="string" Size="Size.Small" Class="ml-3 d-none d-sm-inline-flex"
+                 Style="background:rgba(0,229,180,0.16); color:#00E5B4; font-weight:700;">
+            Chế độ Phần cứng Trạm &amp; Xe (Tách biệt Admin)
+        </MudChip>
+
+        <MudSpacer />
+
+        <div class="d-none d-md-flex gap-2 mr-3">
+            <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;"
+                       StartIcon="@Icons.Material.Filled.Cable" Href="/kiosk">Cụm 2-in-1</MudButton>
+            <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;"
+                       StartIcon="@Icons.Material.Filled.EvStation" Href="/charger">Chỉ Trụ sạc</MudButton>
+            <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;"
+                       StartIcon="@Icons.Material.Filled.DirectionsCar" Href="/vehicle-sim">Chỉ Taplo Xe</MudButton>
+        </div>
+
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Href="/" Style="border-color:rgba(255,255,255,0.4); color:#FFFFFF; border-radius:10px; text-transform:none; white-space:nowrap;">
+            Về cổng chính
+        </MudButton>
+    </MudAppBar>
+
+    <MudMainContent Style="min-height:100vh; background-color:#EEF2F7; padding-top: var(--mud-appbar-height, 64px);">
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-4 pa-md-6">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#0E7C61",
+            Secondary = "#0B192C",
+            Success = "#00B18F",
+            Warning = "#E6A100",
+            Error = "#E11D48",
+            Background = "#EEF2F7",
+            Surface = "#FFFFFF",
+            AppbarBackground = "#091322"
+        },
+        Typography = new Typography
+        {
+            Default = new DefaultTypography
+            {
+                FontFamily = ["Inter", "Segoe UI", "system-ui", "sans-serif"]
+            }
+        }
+    };
+
+    protected override void OnInitialized() => Sim.OnUpdated += HandleStateChanged;
+    private void HandleStateChanged() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Sim.OnUpdated -= HandleStateChanged;
+}

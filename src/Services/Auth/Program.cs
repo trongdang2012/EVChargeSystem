@@ -71,6 +71,12 @@ using (var scope = app.Services.CreateScope())
             staff.MatKhauBam = hasher.HashPassword(staff, "Staff@12345");
             db.TaiKhoans.Add(staff);
         }
+        if (!db.TaiKhoans.Any(x => x.Email == "customer@evcharge.local"))
+        {
+            var customer = new TaiKhoan { Email = "customer@evcharge.local", SoDienThoai = "0900000003", MaVaiTro = AuthDbContext.RoleKhachHang };
+            customer.MatKhauBam = hasher.HashPassword(customer, "Customer@12345");
+            db.TaiKhoans.Add(customer);
+        }
         db.SaveChanges();
     }
 }

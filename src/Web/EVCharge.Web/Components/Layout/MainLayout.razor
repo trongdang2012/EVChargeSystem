@@ -17,18 +17,33 @@
         <MudText Typo="Typo.h6" Style="font-weight:800; letter-spacing:0.4px; color:#FFFFFF;">EVCharge<span style="color:#00E5B4;"> SOA</span></MudText>
 
         <div class="d-none d-md-flex ml-6 gap-2">
-            <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.PhoneIphone" Href="/app">App Chủ xe</MudButton>
-            <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.EvStation" Href="/kiosk">Cụm Xe &amp; Trụ</MudButton>
+            @if (!Auth.IsAuthenticated)
+            {
+                <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.EvStation" Href="/kiosk">Cổng Trụ &amp; Xe (Demo)</MudButton>
+            }
+            else if (Auth.VaiTro == "KHACH_HANG")
+            {
+                <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.PhoneIphone" Href="/app">App Chủ xe</MudButton>
+                <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.ElectricCar" Href="/vehicles">Xe của tôi</MudButton>
+            }
+            else if (Auth.IsStaffOrAdmin)
+            {
+                <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.WarningAmber" Href="/alerts">Cảnh báo thiết bị</MudButton>
+                @if (Auth.IsAdmin)
+                {
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.BarChart" Href="/admin/reports">Báo cáo</MudButton>
+                }
+            }
         </div>
 
-        @if (Sim.IsCharging)
+        @if (Sim.IsCharging && Auth.VaiTro == "KHACH_HANG")
         {
             <MudChip T="string" Color="Color.Success" Size="Size.Small" Class="ml-3 led-pulse" OnClick="@(() => Nav.NavigateTo("/app"))"
                      Style="cursor:pointer; font-weight:700; background:#00B18F; color:#FFFFFF;">
                 Đang sạc: @Sim.CurrentSoc.ToString("0.0")% (@Sim.InstantPowerKw.ToString("0") kW)
             </MudChip>
         }
-        else if (Sim.OcppStatus == "FAULTED")
+        else if (Sim.OcppStatus == "FAULTED" && Auth.IsStaffOrAdmin)
         {
             <MudChip T="string" Color="Color.Error" Size="Size.Small" Class="ml-3 led-pulse" OnClick="@(() => Nav.NavigateTo("/alerts"))"
                      Style="cursor:pointer; font-weight:700;">

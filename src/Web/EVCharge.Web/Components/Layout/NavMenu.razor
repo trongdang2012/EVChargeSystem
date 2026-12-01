@@ -4,55 +4,72 @@
 @implements IDisposable
 
 <MudNavMenu Class="pt-3" Color="Color.Inherit">
-    <div class="px-4 pb-2">
-        <MudText Typo="Typo.caption" Style="color:#64748B; letter-spacing:1.1px; font-weight:800;">TRÌNH DIỄN 3 THIẾT BỊ</MudText>
-    </div>
-
-    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Trung tâm Điều khiển</MudNavLink>
-    <MudNavLink Href="/app" Icon="@Icons.Material.Filled.PhoneIphone">1. App Chủ xe</MudNavLink>
-    <MudNavLink Href="/kiosk" Icon="@Icons.Material.Filled.Cable">2. Cụm Xe &amp; Trụ (2-in-1)</MudNavLink>
-    <MudNavLink Href="/charger" Icon="@Icons.Material.Filled.EvStation">2a. Màn hình Trụ sạc riêng</MudNavLink>
-    <MudNavLink Href="/vehicle-sim" Icon="@Icons.Material.Filled.DirectionsCar">2b. Taplo Xe điện riêng</MudNavLink>
-
-    <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
-
     @if (!Auth.IsAuthenticated)
     {
-        <div class="px-4 py-1">
-            <MudText Typo="Typo.caption" Style="color:#64748B; letter-spacing:1px; font-weight:800;">TÀI KHOẢN</MudText>
+        <div class="px-4 pb-2">
+            <MudText Typo="Typo.caption" Style="color:#64748B; letter-spacing:1.1px; font-weight:800;">TÀI KHOẢN</MudText>
         </div>
+        <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Trang chủ hệ thống</MudNavLink>
         <MudNavLink Href="/login" Icon="@Icons.Material.Filled.Login">Đăng nhập</MudNavLink>
         <MudNavLink Href="/register" Icon="@Icons.Material.Filled.PersonAdd">Đăng ký tài khoản</MudNavLink>
         <MudNavLink Href="/forgot-password" Icon="@Icons.Material.Filled.HelpOutline">Quên mật khẩu</MudNavLink>
-    }
-    else
-    {
+
+        <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
         <div class="px-4 py-1">
-            <MudText Typo="Typo.caption" Style="color:#00E5B4; letter-spacing:1px; font-weight:800;">DỊCH VỤ CÁ NHÂN</MudText>
+            <MudText Typo="Typo.caption" Style="color:#00E5B4; letter-spacing:1px; font-weight:800;">MÔ PHỎNG THIẾT BỊ (DEMO)</MudText>
         </div>
-        @if (Auth.VaiTro == "KHACH_HANG")
-        {
-            <MudNavLink Href="/vehicles" Icon="@Icons.Material.Filled.ElectricCar">Xe điện của tôi</MudNavLink>
-        }
+        <MudNavLink Href="/kiosk" Icon="@Icons.Material.Filled.Cable">Kiosk Xe &amp; Trụ (2-in-1)</MudNavLink>
+        <MudNavLink Href="/charger" Icon="@Icons.Material.Filled.EvStation">Màn hình Trụ sạc riêng</MudNavLink>
+        <MudNavLink Href="/vehicle-sim" Icon="@Icons.Material.Filled.DirectionsCar">Taplo Xe điện riêng</MudNavLink>
+    }
+    else if (Auth.VaiTro == "KHACH_HANG")
+    {
+        <div class="px-4 pb-2">
+            <MudText Typo="Typo.caption" Style="color:#00E5B4; letter-spacing:1.1px; font-weight:800;">CỔNG CHỦ XE</MudText>
+        </div>
+        <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Tổng quan Chủ xe</MudNavLink>
+        <MudNavLink Href="/app" Icon="@Icons.Material.Filled.PhoneIphone">App Chủ xe (Quét QR &amp; Sạc)</MudNavLink>
+        <MudNavLink Href="/vehicles" Icon="@Icons.Material.Filled.ElectricCar">Xe điện của tôi</MudNavLink>
         <MudNavLink Href="/history" Icon="@Icons.Material.Filled.History">Lịch sử sạc &amp; Hóa đơn</MudNavLink>
         <MudNavLink Href="/notifications" Icon="@Icons.Material.Filled.NotificationsActive">Thông báo cá nhân</MudNavLink>
         <MudNavLink Href="/profile" Icon="@Icons.Material.Filled.Badge">Hồ sơ cá nhân</MudNavLink>
         <MudNavLink Href="/change-password" Icon="@Icons.Material.Filled.Key">Đổi mật khẩu</MudNavLink>
 
-        @if (Auth.IsStaffOrAdmin)
-        {
-            <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
-            <div class="px-4 py-1">
-                <MudText Typo="Typo.caption" Style="color:#FBBF24; letter-spacing:1px; font-weight:800;">VẬN HÀNH &amp; QUẢN TRỊ</MudText>
-            </div>
-            <MudNavLink Href="/alerts" Icon="@Icons.Material.Filled.WarningAmber">Cảnh báo thiết bị sạc</MudNavLink>
-        }
+        <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
+        <div class="px-4 py-1">
+            <MudText Typo="Typo.caption" Style="color:#64748B; letter-spacing:1px; font-weight:800;">THIẾT BỊ DEMO (TAB MỚI)</MudText>
+        </div>
+        <MudNavLink Href="/kiosk" Target="_blank" Icon="@Icons.Material.Filled.OpenInNew">Mở Kiosk Trụ &amp; Xe</MudNavLink>
 
+        <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
+        <div class="px-2 pb-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" FullWidth="true"
+                       StartIcon="@Icons.Material.Filled.Logout" OnClick="LogoutAsync"
+                       Style="border-radius:10px; text-transform:none; font-weight:700;">
+                Đăng xuất
+            </MudButton>
+        </div>
+    }
+    else
+    {
+        <div class="px-4 pb-2">
+            <MudText Typo="Typo.caption" Style="color:#FBBF24; letter-spacing:1.1px; font-weight:800;">VẬN HÀNH &amp; QUẢN TRỊ</MudText>
+        </div>
+        <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Tổng quan Quản trị</MudNavLink>
+        <MudNavLink Href="/alerts" Icon="@Icons.Material.Filled.WarningAmber">Cảnh báo thiết bị sạc</MudNavLink>
         @if (Auth.IsAdmin)
         {
             <MudNavLink Href="/admin/users" Icon="@Icons.Material.Filled.ManageAccounts">Người dùng &amp; Phân quyền</MudNavLink>
             <MudNavLink Href="/admin/reports" Icon="@Icons.Material.Filled.BarChart">Báo cáo Doanh thu &amp; Tải</MudNavLink>
         }
+
+        <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
+        <div class="px-4 py-1">
+            <MudText Typo="Typo.caption" Style="color:#00E5B4; letter-spacing:1px; font-weight:800;">TÀI KHOẢN CÁ NHÂN</MudText>
+        </div>
+        <MudNavLink Href="/notifications" Icon="@Icons.Material.Filled.NotificationsActive">Thông báo hệ thống</MudNavLink>
+        <MudNavLink Href="/profile" Icon="@Icons.Material.Filled.Badge">Hồ sơ cá nhân</MudNavLink>
+        <MudNavLink Href="/change-password" Icon="@Icons.Material.Filled.Key">Đổi mật khẩu</MudNavLink>
 
         <MudDivider Class="my-2" Style="border-color:rgba(255,255,255,0.1);" />
         <div class="px-2 pb-2">
