@@ -1,0 +1,98 @@
+# Kiểm thử 2 dịch vụ của Khải (Reservation :5105 & Session :5106) qua Gateway (:5100)
+# Chạy trước: .\scripts\run-khai.ps1
+@host = http://localhost:5100
+
+### 1. Ping kiểm tra Gateway + Reservation + Session
+GET {{host}}/api/v1/reservations/ping
+
+###
+GET {{host}}/api/v1/charging-sessions/ping
+
+### 2. Đăng nhập khách hàng mẫu (lấy accessToken)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "tenDangNhap": "customer@evcharge.local", "matKhau": "Customer@12345" }
+
+### 3. Đặt chỗ sạc (trụ 3, trạm 12)
+POST {{host}}/api/v1/reservations
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "maTram": 12,
+  "maTruSac": 3,
+  "maPhuongTien": 1,
+  "thoiLuongPhut": 60,
+  "tenTram": "Trạm sạc Nguyễn Huệ",
+  "khuVuc": "Gia Lai",
+  "tenTru": "Trụ DC 60kW #A1",
+  "loaiDauSac": "CCS2",
+  "ghiChu": "Sạc nhanh trước chuyến đi"
+}
+
+### 4. Đặt trùng khung giờ trên cùng trụ 3 -> phải trả 409 Conflict
+POST {{host}}/api/v1/reservations
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "maTram": 12,
+  "maTruSac": 3,
+  "thoiLuongPhut": 45
+}
+
+### 5. Xem danh sách đặt chỗ của tôi
+GET {{host}}/api/v1/reservations?page=1&pageSize=20
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+
+### 6. Mở phiên sạc (cắm dây + quét mã QR EV-TRU-03, gắn mã đặt chỗ vừa tạo)
+POST {{host}}/api/v1/charging-sessions/start
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "maTram": 12,
+  "maTruSac": 3,
+  "qrCode": "EV-TRU-03",
+  "maDatCho": 1,
+  "maPhuongTien": 1,
+  "daCamDay": true,
+  "daXacThucQr": true,
+  "phanTramPinBanDau": 25,
+  "mucPinMucTieu": 85
+}
+
+### 7. Cập nhật telemetry tăng dần trong lúc sạc
+POST {{host}}/api/v1/charging-sessions/1/telemetry
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "congSuatKw": 56.4,
+  "dienNangTichLuy": 12.5,
+  "phanTramPin": 42,
+  "dienApV": 405.2,
+  "dongDienA": 139.2,
+  "nhietDoPinC": 33.5
+}
+
+### 8. Xem lịch sử telemetry của phiên sạc
+GET {{host}}/api/v1/charging-sessions/1/telemetry
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+
+### 9. Kết thúc phiên sạc & trả trụ về trống
+POST {{host}}/api/v1/charging-sessions/1/stop
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "dienNangKwh": 18.75,
+  "phanTramPinCuoi": 55,
+  "lyDoKetThuc": "NGUOI_DUNG_DUNG",
+  "daRutDay": true
+}
+
+### 10. Xem lại danh sách phiên sạc đã lưu
+GET {{host}}/api/v1/charging-sessions?page=1&pageSize=20
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
