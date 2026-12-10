@@ -1,0 +1,123 @@
+# Kiểm thử 3 dịch vụ của Phi (Tariff, Billing, Payment) qua Gateway (:5100)
+# Chạy trước: Gateway + Auth + Tariff + Billing + Payment + (tùy chọn) Report + Notification
+@host = http://localhost:5100
+
+### 1. Đăng nhập Admin (lấy adminToken)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "tenDangNhap": "admin@evcharge.local", "matKhau": "Admin@12345" }
+
+### 2. Đăng nhập Khách hàng mẫu (lấy customerToken, maTaiKhoan = 3)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "tenDangNhap": "customer@evcharge.local", "matKhau": "Customer@12345" }
+
+### 3. [Tariff] Xem danh sách đơn giá hiện hành
+GET {{host}}/api/v1/tariffs?page=1&pageSize=20
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+
+### 4. [Tariff] Tra cứu đơn giá áp dụng theo trạm, công suất và khung giờ
+GET {{host}}/api/v1/tariffs/applicable?maTram=1&congSuatKw=60&thoiDiem=2026-12-05T11:30:00Z
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+
+### 5. [Tariff - Admin] Tạo đơn giá mới cho trạm 12 khung giờ cao điểm
+POST {{host}}/api/v1/tariffs
+Authorization: Bearer PASTE_ADMIN_TOKEN
+Content-Type: application/json
+
+{
+  "maTram": 12,
+  "tenDonGia": "Trạm Nguyễn Huệ - Giờ cao điểm tối",
+  "loaiTru": "NHANH",
+  "khungGio": "CAO_DIEM",
+  "gioBatDau": "17:00",
+  "gioKetThuc": "21:00",
+  "donGiaKwh": 4300,
+  "phiThoiGianMoiPhut": 0,
+  "phiDichVu": 0,
+  "moTa": "Áp dụng từ 17h-21h (giờ VN)"
+}
+
+### 6. [Billing] Tính thử chi phí sạc trước khi tạo hóa đơn
+POST {{host}}/api/v1/billing/calculate
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "maTram": 12,
+  "loaiTru": "NHANH",
+  "congSuatKw": 60,
+  "dienNangKwh": 20.5,
+  "soPhutSac": 25,
+  "thoiGianBatDau": "2026-12-05T07:00:00Z",
+  "thoiGianKetThuc": "2026-12-05T07:25:00Z"
+}
+
+### 7. [Billing] Tự động tính phí và xuất hóa đơn khi phiên sạc #5001 kết thúc
+POST {{host}}/api/v1/billing/sessions/5001/finalize
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "maTaiKhoan": 3,
+  "maTram": 12,
+  "khuVuc": "Gia Lai",
+  "maTruSac": 3,
+  "loaiTru": "NHANH",
+  "congSuatKw": 60,
+  "dienNangKwh": 20.5,
+  "soPhutSac": 25,
+  "thoiGianBatDau": "2026-12-05T07:00:00Z",
+  "thoiGianKetThuc": "2026-12-05T07:25:00Z"
+}
+
+### 8. [Billing] Xem hóa đơn theo phiên sạc #5001
+GET {{host}}/api/v1/billing/sessions/5001/invoice
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+
+### 9. [Payment] Xem danh sách phương thức thanh toán đang hoạt động
+GET {{host}}/api/v1/payments/methods
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+
+### 10. [Payment] Tạo giao dịch thanh toán (lấy maGiaoDich)
+POST {{host}}/api/v1/payments
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "maHoaDon": 1,
+  "maPhuongThuc": 1,
+  "ghiChu": "Thanh toán hóa đơn phiên sạc #5001"
+}
+
+### 11. [Payment] Mô phỏng thanh toán THẤT BẠI (giữ hóa đơn chưa thanh toán để thử lại)
+POST {{host}}/api/v1/payments/1/process
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "giaLapKetQua": "THAT_BAI",
+  "lyDoThatBai": "Ví MoMo không đủ số dư"
+}
+
+### 12. [Payment] Tạo giao dịch mới & thanh toán THÀNH CÔNG (tự cập nhật Billing + Report + Notification)
+POST {{host}}/api/v1/payments/pay
+Authorization: Bearer PASTE_CUSTOMER_TOKEN
+Content-Type: application/json
+
+{
+  "maHoaDon": 1,
+  "maPhuongThuc": 2,
+  "ghiChu": "Thanh toán lại bằng VNPay QR",
+  "giaLapKetQua": "THANH_CONG"
+}
+
+### 13. [Payment - Admin] Tra cứu lịch sử giao dịch
+GET {{host}}/api/v1/payments?page=1&pageSize=20
+Authorization: Bearer PASTE_ADMIN_TOKEN
+
+### 14. [Report - Admin] Kiểm tra doanh thu đã được Payment đồng bộ sang Report
+GET {{host}}/api/v1/reports/revenue?maTram=12
+Authorization: Bearer PASTE_ADMIN_TOKEN
