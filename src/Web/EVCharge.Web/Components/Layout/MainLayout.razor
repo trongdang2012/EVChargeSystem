@@ -1,8 +1,12 @@
 @inherits LayoutComponentBase
+@using System.Net.Http.Headers
+@using System.Text.Json
 @inject AuthSessionState Auth
 @inject EvChargeApiClient Api
 @inject SimulatorService Sim
 @inject NavigationManager Nav
+@inject IHttpClientFactory HttpFactory
+@inject ISnackbar Snackbar
 @implements IDisposable
 
 <MudThemeProvider Theme="_theme" />
@@ -138,15 +142,73 @@
         Sim.OnAlertOrCompleted += HandleSimCompletedAsync;
     }
 
+    private CancellationTokenSource? _sseCts;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             await Auth.InitializeAsync();
             if (Auth.IsAuthenticated)
+            {
                 await Api.RefreshUnreadCountAsync();
+                StartSseListener();
+            }
             StateHasChanged();
         }
+    }
+
+    private void StartSseListener()
+    {
+        if (_sseCts is not null || string.IsNullOrWhiteSpace(Auth.AccessToken)) return;
+        _sseCts = new CancellationTokenSource();
+        var ct = _sseCts.Token;
+        _ = Task.Run(async () =>
+        {
+            while (!ct.IsCancellationRequested && Auth.IsAuthenticated)
+            {
+                try
+                {
+                    var client = HttpFactory.CreateClient("Gateway");
+                    using var req = new HttpRequestMessage(HttpMethod.Get, "/api/v1/notifications/stream");
+                    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Auth.AccessToken);
+                    using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+                    if (!resp.IsSuccessStatusCode) break;
+
+                    await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+                    using var reader = new StreamReader(stream);
+                    string? evName = null;
+                    while (!ct.IsCancellationRequested)
+                    {
+                        var line = await reader.ReadLineAsync(ct);
+                        if (line is null) break;
+                        if (line.StartsWith("event: ")) evName = line[7..].Trim();
+                        else if (line.StartsWith("data: ") && evName == "notification")
+                        {
+                            var json = line[6..];
+                            string title = "Thông báo mới";
+                            try
+                            {
+                                using var doc = JsonDocument.Parse(json);
+                                if (doc.RootElement.TryGetProperty("tieuDe", out var td))
+                                    title = td.GetString() ?? title;
+                            }
+                            catch { }
+                            await InvokeAsync(async () =>
+                            {
+                                await Api.RefreshUnreadCountAsync();
+                                Snackbar.Add($"🔔 {title}", Severity.Info);
+                                StateHasChanged();
+                            });
+                            evName = null;
+                        }
+                    }
+                }
+                catch when (ct.IsCancellationRequested) { break; }
+                catch { }
+                try { await Task.Delay(5000, ct); } catch { break; }
+            }
+        }, ct);
     }
 
     private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
@@ -175,6 +237,8 @@
 
     public void Dispose()
     {
+        _sseCts?.Cancel();
+        _sseCts?.Dispose();
         Auth.OnChange -= HandleStateChanged;
         Sim.OnUpdated -= HandleStateChanged;
         Sim.OnAlertOrCompleted -= HandleSimCompletedAsync;

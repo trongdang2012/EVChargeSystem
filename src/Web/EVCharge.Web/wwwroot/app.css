@@ -104,3 +104,19 @@ html, body {
 .led-pulse {
     animation: pulseGlow 1.4s ease-in-out infinite;
 }
+
+@keyframes qrLaser {
+    0% { top: 12%; }
+    50% { top: 84%; }
+    100% { top: 12%; }
+}
+
+.qr-laser-line {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    background: #00E5B4;
+    box-shadow: 0 0 10px #00E5B4;
+    animation: qrLaser 1.6s ease-in-out infinite;
+}

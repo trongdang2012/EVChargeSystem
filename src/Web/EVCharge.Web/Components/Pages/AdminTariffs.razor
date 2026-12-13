@@ -1,0 +1,164 @@
+@page "/admin/tariffs"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Quản lý Đơn giá sạc — EVCharge SOA</PageTitle>
+
+@if (!Auth.IsStaffOrAdmin)
+{
+    <MudAlert Severity="Severity.Error">Không đủ quyền. Chỉ Nhân viên hoặc Quản trị viên được xem bảng đơn giá.</MudAlert>
+}
+else
+{
+    <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+        <div>
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Quản lý Đơn giá sạc (Tariff Service :5107)</MudText>
+            <MudText Typo="Typo.body2" Style="color:#64748B;">Cấu hình giá điện theo loại trụ (Thường / Nhanh) và khung giờ cao điểm / thấp điểm</MudText>
+        </div>
+        <div class="d-flex gap-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">Tải lại</MudButton>
+            @if (Auth.IsAdmin)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => _showAdd = !_showAdd)">
+                    @(_showAdd ? "Đóng form" : "Thêm đơn giá mới")
+                </MudButton>
+            }
+        </div>
+    </div>
+
+    @if (_showAdd && Auth.IsAdmin)
+    {
+        <MudPaper Class="pa-5 mb-4 ev-card" Elevation="0">
+            <MudText Typo="Typo.subtitle1" Color="Color.Secondary" Style="font-weight:800;" Class="mb-3">Tạo biểu giá sạc mới</MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="4">
+                    <MudTextField @bind-Value="_ten" Label="Tên đơn giá" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+                </MudItem>
+                <MudItem xs="6" md="2">
+                    <MudSelect T="string" @bind-Value="_loaiTru" Label="Loại trụ" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
+                        <MudSelectItem Value="@("NHANH")">NHANH (DC)</MudSelectItem>
+                        <MudSelectItem Value="@("THUONG")">THUONG (AC)</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="6" md="2">
+                    <MudSelect T="string" @bind-Value="_khungGio" Label="Khung giờ" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
+                        <MudSelectItem Value="@("BINH_THUONG")">Bình thường</MudSelectItem>
+                        <MudSelectItem Value="@("CAO_DIEM")">Cao điểm</MudSelectItem>
+                        <MudSelectItem Value="@("THAP_DIEM")">Thấp điểm</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="6" md="2">
+                    <MudTextField @bind-Value="_gioBd" Label="Giờ bắt đầu" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+                </MudItem>
+                <MudItem xs="6" md="2">
+                    <MudTextField @bind-Value="_gioKt" Label="Giờ kết thúc" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+                </MudItem>
+                <MudItem xs="6" md="3">
+                    <MudNumericField @bind-Value="_donGiaKwh" Label="Đơn giá (đ/kWh)" Variant="Variant.Outlined" Margin="Margin.Dense" Min="500m" Step="100m" FullWidth />
+                </MudItem>
+                <MudItem xs="6" md="3">
+                    <MudNumericField @bind-Value="_phiDichVu" Label="Phí dịch vụ (đ)" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0m" Step="500m" FullWidth />
+                </MudItem>
+                <MudItem xs="12" md="6" Class="d-flex align-center justify-end">
+                    <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="CreateAsync" Disabled="_saving" StartIcon="@Icons.Material.Filled.Save">
+                        @(_saving ? "Đang lưu..." : "Lưu đơn giá")
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+    }
+
+    <MudPaper Class="pa-4 ev-card" Elevation="0">
+        @if (!string.IsNullOrEmpty(_err))
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_err</MudAlert>
+        }
+        <MudTable Items="_items" Hover="true" Dense="true" Loading="_loading">
+            <HeaderContent>
+                <MudTh>Mã</MudTh>
+                <MudTh>Tên biểu giá</MudTh>
+                <MudTh>Trạm</MudTh>
+                <MudTh>Loại trụ</MudTh>
+                <MudTh>Khung giờ</MudTh>
+                <MudTh>Đơn giá / kWh</MudTh>
+                <MudTh>Phí dịch vụ</MudTh>
+                <MudTh>Trạng thái</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>#@context.MaDonGia</MudTd>
+                <MudTd><b>@context.TenDonGia</b></MudTd>
+                <MudTd>@(context.MaTram.HasValue ? $"Trạm #{context.MaTram}" : "Mặc định toàn mạng")</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@(context.LoaiTru == "NHANH" ? Color.Warning : Color.Info)">@context.LoaiTru</MudChip></MudTd>
+                <MudTd>@context.KhungGio @(!string.IsNullOrEmpty(context.GioBatDau) ? $"({context.GioBatDau}-{context.GioKetThuc})" : "")</MudTd>
+                <MudTd><b style="color:#0E7C61;">@($"{context.DonGiaKwh:N0} đ")</b></MudTd>
+                <MudTd>@($"{context.PhiDichVu:N0} đ")</MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@(context.TrangThai == "HIEU_LUC" ? Color.Success : Color.Default)">@context.TrangThai</MudChip></MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-4">Chưa lấy được danh sách đơn giá (hãy đảm bảo dịch vụ Tariff :5107 đang chạy).</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private List<TariffItemDto> _items = [];
+    private bool _loading;
+    private bool _showAdd;
+    private bool _saving;
+    private string? _err;
+
+    private string _ten = "Đơn giá sạc nhanh giờ cao điểm";
+    private string _loaiTru = "NHANH";
+    private string _khungGio = "CAO_DIEM";
+    private string _gioBd = "17:00";
+    private string _gioKt = "21:00";
+    private decimal _donGiaKwh = 4200m;
+    private decimal _phiDichVu = 0m;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (!Auth.IsStaffOrAdmin) return;
+        _loading = true;
+        _err = null;
+        var res = await Api.GetTariffsAsync(1, 50);
+        _loading = false;
+        if (res.Success && res.Data is not null)
+            _items = res.Data.Items;
+        else
+            _err = res.ErrorMessage;
+    }
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_ten)) return;
+        _saving = true;
+        var res = await Api.CreateTariffAsync(new
+        {
+            maTram = (long?)null,
+            tenDonGia = _ten.Trim(),
+            loaiTru = _loaiTru,
+            khungGio = _khungGio,
+            gioBatDau = _gioBd,
+            gioKetThuc = _gioKt,
+            donGiaKwh = _donGiaKwh,
+            phiThoiGianMoiPhut = 0m,
+            phiDichVu = _phiDichVu,
+            moTa = "Cấu hình từ Web Admin"
+        });
+        _saving = false;
+        if (res.Success)
+        {
+            Snackbar.Add("Đã thêm biểu giá sạc mới!", Severity.Success);
+            _showAdd = false;
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add(res.ErrorMessage ?? "Không thể thêm biểu giá", Severity.Error);
+        }
+    }
+}

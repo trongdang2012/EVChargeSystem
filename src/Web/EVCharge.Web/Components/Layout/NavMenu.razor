@@ -57,6 +57,7 @@
         </div>
         <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Tổng quan Quản trị</MudNavLink>
         <MudNavLink Href="/alerts" Icon="@Icons.Material.Filled.WarningAmber">Cảnh báo thiết bị sạc</MudNavLink>
+        <MudNavLink Href="/admin/tariffs" Icon="@Icons.Material.Filled.PriceChange">Đơn giá sạc (Tariff)</MudNavLink>
         @if (Auth.IsAdmin)
         {
             <MudNavLink Href="/admin/users" Icon="@Icons.Material.Filled.ManageAccounts">Người dùng &amp; Phân quyền</MudNavLink>
