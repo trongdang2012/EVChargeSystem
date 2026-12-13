@@ -14,7 +14,7 @@ builder.Services.AddHttpClient("Gateway", c =>
 {
     c.BaseAddress = new Uri(gatewayUrl);
     c.Timeout = TimeSpan.FromSeconds(10);
-});
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseProxy = false });
 
 builder.Services.AddScoped<AuthSessionState>();
 builder.Services.AddScoped<EvChargeApiClient>();
