@@ -28,7 +28,7 @@ public class SimulatorService : IDisposable
     public bool ConnectorLocked { get; private set; }
     public bool QrVerified { get; private set; }
     public bool IsCharging { get; private set; }
-    public bool FullSoaMode { get; set; } = false;
+    public bool FullSoaMode { get; set; } = true;
 
     public string OcppStatus { get; private set; } = "AVAILABLE"; // AVAILABLE | PREPARING | CHARGING | FINISHING | FAULTED | UNAVAILABLE
     public string ChargingPhase { get; private set; } = "Sẵn sàng phục vụ";

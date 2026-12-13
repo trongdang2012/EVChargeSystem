@@ -27,12 +27,14 @@
             }
             else if (Auth.VaiTro == "KHACH_HANG")
             {
+                <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.Map" Href="/stations">Tìm trạm</MudButton>
                 <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.PhoneIphone" Href="/app">App Chủ xe</MudButton>
                 <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.ElectricCar" Href="/vehicles">Xe của tôi</MudButton>
             }
             else if (Auth.IsStaffOrAdmin)
             {
-                <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.WarningAmber" Href="/alerts">Cảnh báo thiết bị</MudButton>
+                <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.EvStation" Href="/admin/stations-devices">Trạm &amp; Thiết bị</MudButton>
+                <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.WarningAmber" Href="/alerts">Cảnh báo</MudButton>
                 @if (Auth.IsAdmin)
                 {
                     <MudButton Variant="Variant.Text" Size="Size.Small" Style="color:#E2E8F0; text-transform:none;" StartIcon="@Icons.Material.Filled.BarChart" Href="/admin/reports">Báo cáo</MudButton>

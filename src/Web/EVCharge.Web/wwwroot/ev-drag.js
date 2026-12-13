@@ -153,3 +153,51 @@ window.evDownloadCsv = (filename, csvContent) => {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 };
+
+window.evMapInstances = window.evMapInstances || {};
+window.evRenderStationsMap = (containerId, stations) => {
+    if (typeof L === "undefined") return false;
+    const el = document.getElementById(containerId);
+    if (!el) return false;
+
+    if (window.evMapInstances[containerId]) {
+        window.evMapInstances[containerId].remove();
+        delete window.evMapInstances[containerId];
+    }
+
+    const valid = (stations || []).filter(s => s.viDo != null && s.kinhDo != null);
+    const center = valid.length > 0 ? [valid[0].viDo, valid[0].kinhDo] : [13.7829, 109.2196];
+    const map = L.map(containerId).setView(center, valid.length > 1 ? 12 : 14);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+
+    const bounds = [];
+    for (const s of valid) {
+        const color = s.soTruTrong > 0 ? "#00B18F" : "#E11D48";
+        const marker = L.circleMarker([s.viDo, s.kinhDo], {
+            radius: 10,
+            color: "#0B192C",
+            weight: 2,
+            fillColor: color,
+            fillOpacity: 0.92
+        }).addTo(map);
+
+        const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${s.viDo},${s.kinhDo}`;
+        marker.bindPopup(
+            `<div style="min-width:190px;font-family:Inter,sans-serif;">
+                <b style="color:#0B192C;font-size:13px;">${s.tenTram}</b><br/>
+                <span style="color:#475569;font-size:11.5px;">${s.diaChi}</span><br/>
+                <span style="color:${color};font-weight:700;font-size:12px;">Còn trống: ${s.soTruTrong}/${s.tongSoTru} trụ</span><br/>
+                <a href="${gmaps}" target="_blank" style="display:inline-block;margin-top:6px;color:#0E7C61;font-weight:700;font-size:12px;">Chỉ đường Google Maps →</a>
+            </div>`
+        );
+        bounds.push([s.viDo, s.kinhDo]);
+    }
+    if (bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [30, 30] });
+    }
+    window.evMapInstances[containerId] = map;
+    return true;
+};

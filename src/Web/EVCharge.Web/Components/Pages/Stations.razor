@@ -1,0 +1,226 @@
+@page "/stations"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<PageTitle>Tìm trạm sạc &amp; Đặt chỗ — EVCharge SOA</PageTitle>
+
+<div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+    <div>
+        <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">
+            Tìm kiếm Trạm sạc &amp; Đặt giữ chỗ
+        </MudText>
+        <MudText Typo="Typo.body2" Style="color:#64748B;">
+            Tra cứu trực tiếp từ dịch vụ Trạm sạc (Station :5103), xem bản đồ và đặt trụ qua Reservation (:5105)
+        </MudText>
+    </div>
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="/reservations" StartIcon="@Icons.Material.Filled.EventAvailable">
+        Lịch đặt chỗ của tôi
+    </MudButton>
+</div>
+
+<!-- BỘ LỌC TÌM KIẾM -->
+<MudPaper Class="pa-4 mb-4 ev-card" Elevation="0">
+    <MudGrid Spacing="2" Class="align-center">
+        <MudItem xs="12" sm="4" md="3">
+            <MudTextField @bind-Value="_keyword" Label="Tìm tên trạm / địa chỉ" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" FullWidth />
+        </MudItem>
+        <MudItem xs="6" sm="4" md="2">
+            <MudTextField @bind-Value="_khuVuc" Label="Khu vực (vd: Gia Lai)" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+        </MudItem>
+        <MudItem xs="6" sm="4" md="2">
+            <MudSelect T="int?" @bind-Value="_connectorId" Label="Loại đầu sạc" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" FullWidth>
+                @foreach (var c in _connectors)
+                {
+                    <MudSelectItem T="int?" Value="@((int?)c.MaLoaiDauSac)">@c.TenLoai</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="6" md="3">
+            <MudSwitch T="bool" @bind-Value="_onlyAvailable" Color="Color.Success" Label="Chỉ hiện trạm còn trụ trống" />
+        </MudItem>
+        <MudItem xs="6" md="2" Class="text-right">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth OnClick="SearchAsync" Disabled="_loading"
+                       StartIcon="@Icons.Material.Filled.Search" Style="height:40px; border-radius:10px; font-weight:700;">
+                Tìm trạm
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<!-- BẢN ĐỒ TƯƠNG TÁC OPENSTREETMAP -->
+<MudPaper Class="pa-3 mb-4 ev-card" Elevation="0">
+    <div id="ev-stations-map" style="height:320px; width:100%; border-radius:14px; background:#E2E8F0;"></div>
+</MudPaper>
+
+<!-- DANH SÁCH TRẠM SẠC -->
+<MudGrid Spacing="3">
+    @foreach (var st in _stations)
+    {
+        <MudItem xs="12" md="6">
+            <MudCard Class="ev-card pa-4 h-100 d-flex flex-column justify-space-between" Elevation="0">
+                <div>
+                    <div class="d-flex justify-space-between align-start mb-2">
+                        <div>
+                            <MudText Typo="Typo.h6" Style="font-weight:800; color:#0B192C;">@st.TenTram</MudText>
+                            <MudText Typo="Typo.body2" Style="color:#475569;">@st.DiaChi • <b>@st.KhuVuc</b></MudText>
+                        </div>
+                        <MudChip T="string" Size="Size.Small" Color="@(st.SoTruTrong > 0 ? Color.Success : Color.Error)" Style="font-weight:700;">
+                            @st.SoTruTrong/@st.TongSoTru trụ trống
+                        </MudChip>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-3 flex-wrap">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.EvStation"
+                               OnClick="@(() => LoadDetailAsync(st.MaTram))" Style="border-radius:10px;">
+                        Xem trụ &amp; Đặt chỗ
+                    </MudButton>
+                    @if (st.ViDo.HasValue && st.KinhDo.HasValue)
+                    {
+                        var gmapUrl = $"https://www.google.com/maps/dir/?api=1&destination={st.ViDo.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)},{st.KinhDo.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+                        <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Directions"
+                                   Href="@gmapUrl" Target="_blank" Style="border-radius:10px;">
+                            Chỉ đường Google Maps
+                        </MudButton>
+                    }
+                </div>
+            </MudCard>
+        </MudItem>
+    }
+</MudGrid>
+
+@if (_selectedStation is not null)
+{
+    <MudPaper Class="pa-5 mt-5 ev-card" Elevation="0" Style="border:2px solid #0E7C61;">
+        <div class="d-flex justify-space-between align-center mb-3 flex-wrap gap-2">
+            <div>
+                <MudText Typo="Typo.h6" Color="Color.Primary" Style="font-weight:800;">
+                    Chi tiết trụ sạc tại: @_selectedStation.TenTram
+                </MudText>
+                <MudText Typo="Typo.caption">@_selectedStation.DiaChi</MudText>
+            </div>
+            <MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="@(() => _selectedStation = null)" />
+        </div>
+
+        <MudTable Items="_selectedStation.TruSacs" Dense="true" Hover="true">
+            <HeaderContent>
+                <MudTh>Tên trụ</MudTh>
+                <MudTh>Mã QR</MudTh>
+                <MudTh>Công suất</MudTh>
+                <MudTh>Trạng thái</MudTh>
+                <MudTh>Thao tác</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.TenTru</b></MudTd>
+                <MudTd><code>@context.MaQr</code></MudTd>
+                <MudTd>@context.CongSuatKw.ToString("0") kW</MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Color="@(context.TrangThai == "TRONG" ? Color.Success : Color.Warning)">
+                        @context.TrangThai
+                    </MudChip>
+                </MudTd>
+                <MudTd>
+                    <div class="d-flex gap-2">
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success"
+                                   Disabled="@(context.TrangThai != "TRONG" || _reserving)"
+                                   OnClick="@(() => ReserveAsync(_selectedStation, context))">
+                            Đặt giữ chỗ (60p)
+                        </MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Href="/app">
+                            Sạc ngay
+                        </MudButton>
+                    </div>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private List<StationSummaryDto> _stations = [];
+    private List<ConnectorTypeDto> _connectors = [];
+    private StationDetailDto? _selectedStation;
+    private string? _keyword;
+    private string? _khuVuc;
+    private int? _connectorId;
+    private bool _onlyAvailable;
+    private bool _loading;
+    private bool _reserving;
+    private bool _mapNeedsRender;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _connectors = await Api.GetConnectorTypesWithFallbackAsync();
+        await SearchAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_mapNeedsRender)
+        {
+            _mapNeedsRender = false;
+            try { await JS.InvokeVoidAsync("evRenderStationsMap", "ev-stations-map", _stations); } catch { }
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        _loading = true;
+        var res = await Api.GetStationsAsync(_keyword, _khuVuc, _connectorId, _onlyAvailable, 1, 50);
+        _loading = false;
+        if (res.Success && res.Data is not null)
+        {
+            _stations = res.Data.Items;
+            _mapNeedsRender = true;
+        }
+        else
+        {
+            Snackbar.Add(res.ErrorMessage ?? "Chưa kết nối được tới Station Service (:5103).", Severity.Warning);
+        }
+    }
+
+    private async Task LoadDetailAsync(long maTram)
+    {
+        var res = await Api.GetStationDetailAsync(maTram);
+        if (res.Success && res.Data is not null)
+            _selectedStation = res.Data;
+        else
+            Snackbar.Add(res.ErrorMessage ?? "Không tải được chi tiết trạm.", Severity.Warning);
+    }
+
+    private async Task ReserveAsync(StationDetailDto station, ChargerDetailDto charger)
+    {
+        if (!Auth.IsAuthenticated)
+        {
+            Snackbar.Add("Vui lòng đăng nhập tài khoản Chủ xe để đặt chỗ!", Severity.Warning);
+            Nav.NavigateTo("/login");
+            return;
+        }
+        _reserving = true;
+        var res = await Api.CreateReservationAsync(new
+        {
+            maTram = station.MaTram,
+            maTruSac = charger.MaTruSac,
+            thoiLuongPhut = 60,
+            tenTram = station.TenTram,
+            khuVuc = station.KhuVuc,
+            tenTru = charger.TenTru,
+            loaiDauSac = charger.CongSacs?.FirstOrDefault()?.MaLoaiDauSac == 3 ? "Type 2" : "CCS2",
+            ghiChu = "Đặt giữ chỗ từ Web App Chủ xe"
+        });
+        _reserving = false;
+        if (res.Success && res.Data is not null)
+        {
+            Snackbar.Add($"Đặt chỗ thành công! Mã đặt chỗ: {res.Data.MaCode}", Severity.Success);
+            await LoadDetailAsync(station.MaTram);
+        }
+        else
+        {
+            Snackbar.Add(res.ErrorMessage ?? "Không thể đặt chỗ.", Severity.Error);
+        }
+    }
+}

@@ -28,6 +28,8 @@
             <MudText Typo="Typo.caption" Style="color:#00E5B4; letter-spacing:1.1px; font-weight:800;">CỔNG CHỦ XE</MudText>
         </div>
         <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Tổng quan Chủ xe</MudNavLink>
+        <MudNavLink Href="/stations" Icon="@Icons.Material.Filled.Map">Tìm trạm &amp; Bản đồ</MudNavLink>
+        <MudNavLink Href="/reservations" Icon="@Icons.Material.Filled.EventAvailable">Lịch đặt chỗ của tôi</MudNavLink>
         <MudNavLink Href="/app" Icon="@Icons.Material.Filled.PhoneIphone">App Chủ xe (Quét QR &amp; Sạc)</MudNavLink>
         <MudNavLink Href="/vehicles" Icon="@Icons.Material.Filled.ElectricCar">Xe điện của tôi</MudNavLink>
         <MudNavLink Href="/history" Icon="@Icons.Material.Filled.History">Lịch sử sạc &amp; Hóa đơn</MudNavLink>
@@ -56,6 +58,7 @@
             <MudText Typo="Typo.caption" Style="color:#FBBF24; letter-spacing:1.1px; font-weight:800;">VẬN HÀNH &amp; QUẢN TRỊ</MudText>
         </div>
         <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Tổng quan Quản trị</MudNavLink>
+        <MudNavLink Href="/admin/stations-devices" Icon="@Icons.Material.Filled.EvStation">Trạm &amp; Giám sát Thiết bị</MudNavLink>
         <MudNavLink Href="/alerts" Icon="@Icons.Material.Filled.WarningAmber">Cảnh báo thiết bị sạc</MudNavLink>
         <MudNavLink Href="/admin/tariffs" Icon="@Icons.Material.Filled.PriceChange">Đơn giá sạc (Tariff)</MudNavLink>
         @if (Auth.IsAdmin)

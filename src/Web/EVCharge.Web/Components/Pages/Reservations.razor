@@ -1,0 +1,96 @@
+@page "/reservations"
+@inject AuthSessionState Auth
+@inject EvChargeApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Lịch đặt chỗ của tôi — EVCharge SOA</PageTitle>
+
+@if (!Auth.IsAuthenticated)
+{
+    <MudAlert Severity="Severity.Warning">Vui lòng <MudLink Href="/login">đăng nhập</MudLink> để xem danh sách đặt chỗ.</MudAlert>
+}
+else
+{
+    <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+        <div>
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Lịch đặt giữ chỗ sạc (Reservation :5105)</MudText>
+            <MudText Typo="Typo.body2" Style="color:#64748B;">Theo dõi trạng thái giữ chỗ trụ sạc, hạn check-in và hủy khi thay đổi lịch</MudText>
+        </div>
+        <div class="d-flex gap-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="/stations" StartIcon="@Icons.Material.Filled.Map">Đặt chỗ mới</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadAsync" StartIcon="@Icons.Material.Filled.Refresh">Tải lại</MudButton>
+        </div>
+    </div>
+
+    <MudPaper Class="pa-4 ev-card" Elevation="0">
+        <MudTable Items="_items" Hover="true" Dense="true" Loading="_loading">
+            <HeaderContent>
+                <MudTh>Mã đặt</MudTh>
+                <MudTh>Trạm / Trụ</MudTh>
+                <MudTh>Bắt đầu</MudTh>
+                <MudTh>Hạn check-in</MudTh>
+                <MudTh>Trạng thái</MudTh>
+                <MudTh>Thao tác</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.MaCode</b></MudTd>
+                <MudTd>@($"{context.TenTram ?? $"Trạm #{context.MaTram}"}") — @($"{context.TenTru ?? $"Trụ #{context.MaTruSac}"}")</MudTd>
+                <MudTd>@context.ThoiGianBatDau.ToLocalTime().ToString("dd/MM HH:mm")</MudTd>
+                <MudTd>@context.HanCheckIn.ToLocalTime().ToString("dd/MM HH:mm")</MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Color="@StatusColor(context.TrangThai)">@context.TrangThai</MudChip>
+                </MudTd>
+                <MudTd>
+                    <div class="d-flex gap-2">
+                        @if (context.TrangThai is "DA_DAT" or "CHO_CHECK_IN")
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Href="/app">Sạc ngay</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" OnClick="@(() => CancelAsync(context.MaDatCho))">Hủy chỗ</MudButton>
+                        }
+                    </div>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-4">Bạn chưa có lượt đặt chỗ nào. Hãy vào mục <b>Tìm trạm &amp; Bản đồ</b> để đặt trụ trước khi đến!</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private List<ReservationItemDto> _items = [];
+    private bool _loading;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (!Auth.IsAuthenticated) return;
+        _loading = true;
+        var res = await Api.GetReservationsAsync(1, 30);
+        _loading = false;
+        if (res.Success && res.Data is not null) _items = res.Data.Items;
+    }
+
+    private async Task CancelAsync(long id)
+    {
+        var res = await Api.CancelReservationAsync(id, "Khách hàng hủy trên Web App");
+        if (res.Success)
+        {
+            Snackbar.Add("Đã hủy đặt chỗ thành công.", Severity.Info);
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add(res.ErrorMessage ?? "Không thể hủy đặt chỗ.", Severity.Error);
+        }
+    }
+
+    private static Color StatusColor(string s) => s switch
+    {
+        "DA_DAT" or "CHO_CHECK_IN" => Color.Info,
+        "DANG_SU_DUNG" or "DA_CHECK_IN" => Color.Success,
+        "DA_HUY" or "QUA_HAN" => Color.Error,
+        _ => Color.Default
+    };
+}

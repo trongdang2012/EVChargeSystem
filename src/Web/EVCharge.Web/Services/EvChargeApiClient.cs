@@ -30,6 +30,15 @@ public record TariffItemDto(long MaDonGia, long? MaTram, string TenDonGia, strin
 public record BillingBreakdownDto(long MaBanGhiTinhPhi, long MaDonGia, string TenDonGia, string KhungGio, string LoaiTru, decimal DonGiaKwh, decimal PhiThoiGianMoiPhut, decimal TienDien, decimal TienThoiGian, decimal PhiDichVu, decimal TongChiPhi);
 public record InvoiceItemDto(long MaHoaDon, string SoHoaDon, long MaPhienSac, long MaTaiKhoan, long MaTram, decimal DienNangKwh, int SoPhutSac, decimal TongTien, string TrangThaiThanhToan, BillingBreakdownDto? ChiTietTinhPhi);
 public record PaymentMethodDto(long MaPhuongThuc, string TenPhuongThuc, string? NhaCungCap, string TrangThai);
+public record StationSummaryDto(long MaTram, string TenTram, string DiaChi, string KhuVuc, double? ViDo, double? KinhDo, string TrangThai, int TongSoTru, int SoTruTrong, List<int>? LoaiDauSacHoTro);
+public record PortDto(long MaCongSac, string TenCong, int MaLoaiDauSac, string TrangThai);
+public record ChargerDetailDto(long MaTruSac, long MaTram, string TenTru, string MaQr, decimal CongSuatKw, string TrangThai, List<PortDto>? CongSacs);
+public record StationDetailDto(long MaTram, string TenTram, string DiaChi, string KhuVuc, double? ViDo, double? KinhDo, string TrangThai, List<ChargerDetailDto> TruSacs);
+public record DeviceItemDto(long MaTruSac, long MaTram, string TenTru, string TrangThai, string? MaLoi, string? MoTaLoi, decimal? DienApV, decimal? DongDienA, decimal? CongSuatKw, decimal? NhietDoC, DateTime? LanCuoiNhanTin);
+public record DeviceStatsDto(int TongSoTru, int DangTrong, int DaDat, int DangSac, int DangLoi, int BaoTri, int MatKetNoi);
+public record DeviceListResponseDto(List<DeviceItemDto> Items, DeviceStatsDto ThongKe);
+public record ReservationItemDto(long MaDatCho, string MaCode, long MaTaiKhoan, long? MaPhuongTien, long MaTram, string? TenTram, string? KhuVuc, long MaTruSac, string? TenTru, string? LoaiDauSac, DateTime ThoiGianBatDau, DateTime ThoiGianKetThucDuKien, DateTime HanCheckIn, string TrangThai, long? MaPhienSac, string? GhiChu);
+public record ChargingSessionItemDto(long MaPhienSac, long MaTaiKhoan, long MaTram, string? TenTram, long MaTruSac, string? MaQrTru, decimal CongSuatTucThoiKw, int? PhanTramPinBanDau, int? PhanTramPinHienTai, decimal DienNangTichLuy, decimal? DienNangKwh, int? SoPhutSac, string TrangThai, DateTime ThoiGianBatDau, DateTime? ThoiGianKetThuc);
 
 public class EvChargeApiClient
 {
@@ -307,6 +316,48 @@ public class EvChargeApiClient
 
     public Task<ApiResult<JsonElement>> PayInvoiceAsync(long maHoaDon, long maPhuongThuc, string? ghiChu = null, string giaLapKetQua = "THANH_CONG") =>
         SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/payments/pay", new { maHoaDon, maPhuongThuc, ghiChu, giaLapKetQua });
+
+    // ---------------- STATION / DEVICE / RESERVATION / SESSION ----------------
+    public Task<ApiResult<PagedResult<StationSummaryDto>>> GetStationsAsync(string? keyword = null, string? khuVuc = null, int? maLoaiDauSac = null, bool? chiConTrong = null, int page = 1, int pageSize = 50)
+    {
+        var qs = $"page={page}&pageSize={pageSize}";
+        if (!string.IsNullOrWhiteSpace(keyword)) qs += $"&keyword={Uri.EscapeDataString(keyword)}";
+        if (!string.IsNullOrWhiteSpace(khuVuc)) qs += $"&khuVuc={Uri.EscapeDataString(khuVuc)}";
+        if (maLoaiDauSac.HasValue) qs += $"&maLoaiDauSac={maLoaiDauSac.Value}";
+        if (chiConTrong == true) qs += "&chiConTrong=true";
+        return SendAsync<PagedResult<StationSummaryDto>>(HttpMethod.Get, $"/api/v1/stations?{qs}", auth: false);
+    }
+
+    public Task<ApiResult<StationDetailDto>> GetStationDetailAsync(long maTram) =>
+        SendAsync<StationDetailDto>(HttpMethod.Get, $"/api/v1/stations/{maTram}", auth: false);
+
+    public Task<ApiResult<StationSummaryDto>> CreateStationAsync(object payload) =>
+        SendAsync<StationSummaryDto>(HttpMethod.Post, "/api/v1/stations", payload);
+
+    public Task<ApiResult<DeviceListResponseDto>> GetDevicesAsync(long? maTram = null, string? trangThai = null, bool? chiDangLoi = null)
+    {
+        var list = new List<string>();
+        if (maTram.HasValue) list.Add($"maTram={maTram.Value}");
+        if (!string.IsNullOrWhiteSpace(trangThai)) list.Add($"trangThai={Uri.EscapeDataString(trangThai)}");
+        if (chiDangLoi == true) list.Add("chiDangLoi=true");
+        var qs = list.Count > 0 ? "?" + string.Join("&", list) : "";
+        return SendAsync<DeviceListResponseDto>(HttpMethod.Get, $"/api/v1/devices{qs}", auth: false);
+    }
+
+    public Task<ApiResult<JsonElement>> CheckOfflineDevicesAsync() =>
+        SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/devices/check-offline");
+
+    public Task<ApiResult<PagedResult<ReservationItemDto>>> GetReservationsAsync(int page = 1, int pageSize = 30) =>
+        SendAsync<PagedResult<ReservationItemDto>>(HttpMethod.Get, $"/api/v1/reservations?page={page}&pageSize={pageSize}");
+
+    public Task<ApiResult<ReservationItemDto>> CreateReservationAsync(object payload) =>
+        SendAsync<ReservationItemDto>(HttpMethod.Post, "/api/v1/reservations", payload);
+
+    public Task<ApiResult<ReservationItemDto>> CancelReservationAsync(long maDatCho, string? lyDo = null) =>
+        SendAsync<ReservationItemDto>(HttpMethod.Patch, $"/api/v1/reservations/{maDatCho}/cancel", new { lyDo });
+
+    public Task<ApiResult<PagedResult<ChargingSessionItemDto>>> GetChargingSessionsAsync(int page = 1, int pageSize = 30) =>
+        SendAsync<PagedResult<ChargingSessionItemDto>>(HttpMethod.Get, $"/api/v1/charging-sessions?page={page}&pageSize={pageSize}");
 
     // ---------------- OPTIONAL FULL-SOA (DEVICE / SESSION) ----------------
     public Task<ApiResult<bool>> TryUpdateDeviceStatusAsync(long maTruSac, string trangThai, string? lyDo = null) =>
