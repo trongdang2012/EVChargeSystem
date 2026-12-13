@@ -103,7 +103,7 @@
                         </MudAvatar>
                         <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">Báo cáo Doanh thu &amp; Tải</MudText>
                         <MudText Typo="Typo.body2" Style="color:#475569;" Class="mb-4">
-                            Tổng hợp doanh thu theo ngày/trạm/khu vực, biểu đồ phụ tải theo giờ và xuất số liệu báo cáo.
+                            Tổng hợp doanh thu theo ngày/trạm/khu vực, biểu đồ trực quan và xuất báo cáo CSV.
                         </MudText>
                     </div>
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Href="/admin/reports" Style="border-radius:12px;">Xem Báo cáo</MudButton>
@@ -111,6 +111,44 @@
             </MudItem>
         }
     </MudGrid>
+
+    <!-- GIÁM SÁT SỨC KHỎE 11 DỊCH VỤ SOA -->
+    <MudPaper Class="pa-5 mt-5 ev-card" Elevation="0">
+        <div class="d-flex justify-space-between align-center mb-3 flex-wrap gap-2">
+            <div>
+                <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;">
+                    Giám sát sức khỏe 11 Microservices SOA (Gateway :5100)
+                </MudText>
+                <MudText Typo="Typo.caption" Style="color:#64748B;">
+                    @(_healthMatrix is null ? "Đang kiểm tra trạng thái các dịch vụ..." : $"Đang hoạt động: {_healthMatrix.OnlineCount}/{_healthMatrix.Total} dịch vụ • Kiểm tra lúc {_healthMatrix.CheckedAtUtc.ToLocalTime():HH:mm:ss}")
+                </MudText>
+            </div>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="RefreshHealthAsync" Disabled="_checkingHealth">
+                @(_checkingHealth ? "Đang quét..." : "Quét lại 11 dịch vụ")
+            </MudButton>
+        </div>
+        @if (_healthMatrix is not null)
+        {
+            <MudGrid Spacing="2">
+                @foreach (var svc in _healthMatrix.Services)
+                {
+                    <MudItem xs="12" sm="6" md="4" lg="3">
+                        <MudPaper Class="pa-3" Outlined="true" Style="border-radius:12px; background:#F8FAFC;">
+                            <div class="d-flex justify-space-between align-center mb-1">
+                                <span style="font-weight:800; color:#0B192C; font-size:13.5px;">@svc.Key :@svc.Port</span>
+                                <MudChip T="string" Size="Size.Small" Color="@(svc.Online ? Color.Success : Color.Error)" Style="height:22px; font-weight:700;">
+                                    @(svc.Online ? $"Online ({svc.LatencyMs}ms)" : "Offline")
+                                </MudChip>
+                            </div>
+                            <div style="font-size:12px; color:#475569;">@svc.Name</div>
+                            <div style="font-size:11px; color:#94A3B8; margin-top:2px;">Phụ trách: <b>@svc.Owner</b></div>
+                        </MudPaper>
+                    </MudItem>
+                }
+            </MudGrid>
+        }
+    </MudPaper>
 }
 else if (Auth.VaiTro == "KHACH_HANG")
 {
@@ -315,9 +353,21 @@ else
 
 @code {
     private bool _gatewayUp;
+    private bool _checkingHealth;
+    private ServiceHealthMatrixDto? _healthMatrix;
 
     protected override async Task OnInitializedAsync()
     {
         _gatewayUp = await Api.CheckGatewayHealthAsync();
+        if (Auth.IsStaffOrAdmin)
+            await RefreshHealthAsync();
+    }
+
+    private async Task RefreshHealthAsync()
+    {
+        _checkingHealth = true;
+        var res = await Api.GetServiceHealthMatrixAsync();
+        _checkingHealth = false;
+        if (res.Success) _healthMatrix = res.Data;
     }
 }

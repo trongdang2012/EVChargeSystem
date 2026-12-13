@@ -1,7 +1,11 @@
 @page "/admin/reports"
+@using System.Globalization
+@using System.Text
 @inject AuthSessionState Auth
 @inject EvChargeApiClient Api
 @inject SimulatorService Sim
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
 @implements IDisposable
 
 <PageTitle>Báo cáo Doanh thu &amp; Tần suất — EVCharge SOA</PageTitle>
@@ -17,7 +21,14 @@ else
             <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Báo cáo Doanh thu &amp; Tần suất sử dụng</MudText>
             <MudText Typo="Typo.body2">Số liệu thống kê từ Report Service (:5110)</MudText>
         </div>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">Cập nhật số liệu</MudButton>
+        <div class="d-flex gap-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.Download" OnClick="ExportCsvAsync">
+                Xuất báo cáo CSV
+            </MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">
+                Cập nhật số liệu
+            </MudButton>
+        </div>
     </div>
 
     <MudGrid Spacing="3" Class="mb-4">
@@ -48,6 +59,82 @@ else
                 <MudText Typo="Typo.h5" Color="Color.Warning" Style="font-weight:800;">@($"{(_usage?.TongPhutSuDung ?? 0)} phút")</MudText>
                 <MudText Typo="Typo.caption">Trong 30 ngày gần nhất</MudText>
             </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <!-- BIỂU ĐỒ TRỰC QUAN DOANH THU & SẢN LƯỢNG ĐIỆN -->
+    <MudGrid Spacing="3" Class="mb-4">
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4 ev-card" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Color="Color.Secondary" Style="font-weight:800;" Class="mb-2">Biểu đồ Doanh thu theo ngày (VND)</MudText>
+                @{
+                    var revList = (_revenue?.ChiTiet ?? []).TakeLast(10).ToList();
+                    var maxRev = revList.Count > 0 ? Math.Max(1m, revList.Max(x => x.DoanhThu)) : 1m;
+                }
+                @if (revList.Count == 0)
+                {
+                    <div class="pa-6 text-center" style="color:#64748B;">Chưa có dữ liệu doanh thu để vẽ biểu đồ.</div>
+                }
+                else
+                {
+                    <svg viewBox="0 0 500 180" width="100%" style="display:block;">
+                        <line x1="20" y1="145" x2="480" y2="145" stroke="#CBD5E1" stroke-width="1.5" />
+                        @for (int i = 0; i < revList.Count; i++)
+                        {
+                            var item = revList[i];
+                            var barW = Math.Min(36, 420 / Math.Max(1, revList.Count) - 8);
+                            var step = 440.0 / revList.Count;
+                            var x = 30.0 + i * step + (step - barW) / 2.0;
+                            var h = (double)(item.DoanhThu / maxRev) * 110.0;
+                            var y = 145.0 - h;
+                            var labelDay = item.Ngay.Length >= 10 ? item.Ngay[5..10] : item.Ngay;
+                            var cx = (x + barW / 2.0).ToString("0.0", CultureInfo.InvariantCulture);
+                            var ty = (y - 5).ToString("0.0", CultureInfo.InvariantCulture);
+                            <rect x="@x.ToString("0.0", CultureInfo.InvariantCulture)" y="@y.ToString("0.0", CultureInfo.InvariantCulture)"
+                                  width="@barW" height="@Math.Max(4, h).ToString("0.0", CultureInfo.InvariantCulture)"
+                                  rx="5" fill="#0E7C61" />
+                            @((MarkupString)$"<text x=\"{cx}\" y=\"{ty}\" text-anchor=\"middle\" fill=\"#0B192C\" font-size=\"9.5\" font-weight=\"700\">{item.DoanhThu / 1000m:0.#}k</text>")
+                            @((MarkupString)$"<text x=\"{cx}\" y=\"162\" text-anchor=\"middle\" fill=\"#64748B\" font-size=\"9.5\">{labelDay}</text>")
+                        }
+                    </svg>
+                }
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4 ev-card" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Color="Color.Secondary" Style="font-weight:800;" Class="mb-2">Biểu đồ Sản lượng điện cấp theo ngày (kWh)</MudText>
+                @{
+                    var useList = (_usage?.ChiTiet ?? []).TakeLast(10).ToList();
+                    var maxKwh = useList.Count > 0 ? Math.Max(1m, useList.Max(x => x.TongDienNangKwh)) : 1m;
+                }
+                @if (useList.Count == 0)
+                {
+                    <div class="pa-6 text-center" style="color:#64748B;">Chưa có dữ liệu sản lượng điện để vẽ biểu đồ.</div>
+                }
+                else
+                {
+                    <svg viewBox="0 0 500 180" width="100%" style="display:block;">
+                        <line x1="20" y1="145" x2="480" y2="145" stroke="#CBD5E1" stroke-width="1.5" />
+                        @for (int i = 0; i < useList.Count; i++)
+                        {
+                            var item = useList[i];
+                            var barW = Math.Min(36, 420 / Math.Max(1, useList.Count) - 8);
+                            var step = 440.0 / useList.Count;
+                            var x = 30.0 + i * step + (step - barW) / 2.0;
+                            var h = (double)(item.TongDienNangKwh / maxKwh) * 110.0;
+                            var y = 145.0 - h;
+                            var labelDay = item.Ngay.Length >= 10 ? item.Ngay[5..10] : item.Ngay;
+                            var cx = (x + barW / 2.0).ToString("0.0", CultureInfo.InvariantCulture);
+                            var ty = (y - 5).ToString("0.0", CultureInfo.InvariantCulture);
+                            <rect x="@x.ToString("0.0", CultureInfo.InvariantCulture)" y="@y.ToString("0.0", CultureInfo.InvariantCulture)"
+                                  width="@barW" height="@Math.Max(4, h).ToString("0.0", CultureInfo.InvariantCulture)"
+                                  rx="5" fill="#0284C7" />
+                            @((MarkupString)$"<text x=\"{cx}\" y=\"{ty}\" text-anchor=\"middle\" fill=\"#0B192C\" font-size=\"9.5\" font-weight=\"700\">{item.TongDienNangKwh:0.#}</text>")
+                            @((MarkupString)$"<text x=\"{cx}\" y=\"162\" text-anchor=\"middle\" fill=\"#64748B\" font-size=\"9.5\">{labelDay}</text>")
+                        }
+                    </svg>
+                }
+            </MudPaper>
         </MudItem>
     </MudGrid>
 
@@ -118,6 +205,23 @@ else
         if (r1.Success) _revenue = r1.Data;
         var r2 = await Api.GetUsageReportAsync(from, today);
         if (r2.Success) _usage = r2.Data;
+    }
+
+    private async Task ExportCsvAsync()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Ngay,SoGiaoDich,DoanhThu_VND,SoPhienSac,DienNang_kWh,ThoiLuong_Phut");
+        var revMap = (_revenue?.ChiTiet ?? []).ToDictionary(x => x.Ngay, x => x);
+        var useMap = (_usage?.ChiTiet ?? []).ToDictionary(x => x.Ngay, x => x);
+        var days = revMap.Keys.Union(useMap.Keys).OrderBy(x => x);
+        foreach (var d in days)
+        {
+            revMap.TryGetValue(d, out var r);
+            useMap.TryGetValue(d, out var u);
+            sb.AppendLine($"{d},{r?.SoGiaoDich ?? 0},{r?.DoanhThu ?? 0},{u?.SoPhienSac ?? 0},{u?.TongDienNangKwh ?? 0:0.00},{u?.TongPhutSuDung ?? 0}");
+        }
+        await JS.InvokeVoidAsync("evDownloadCsv", $"BaoCao_EVCharge_{DateTime.Now:yyyyMMdd_HHmm}.csv", sb.ToString());
+        Snackbar.Add("Đã tải xuống file báo cáo CSV!", Severity.Success);
     }
 
     public void Dispose() => Sim.OnAlertOrCompleted -= HandleRefreshAsync;

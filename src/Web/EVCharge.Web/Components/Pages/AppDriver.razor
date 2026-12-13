@@ -82,7 +82,22 @@ else
                                StartIcon="@Icons.Material.Filled.QrCodeScanner" Style="border-radius:12px; height:40px; white-space:nowrap;">
                         Quét QR
                     </MudButton>
+                    <MudIconButton Icon="@Icons.Material.Filled.PhotoCamera" Color="Color.Primary" Variant="Variant.Outlined"
+                                   OnClick="@(() => _showCamera = !_showCamera)" title="Mở Camera quét QR" />
                 </div>
+                @if (_showCamera)
+                {
+                    <div class="mt-3 pa-3 text-center" style="position:relative; height:138px; border-radius:14px; background:#0B1220; border:1px solid #1E293B; overflow:hidden;">
+                        <div class="qr-laser-line"></div>
+                        <div style="font-size:11px; color:#94A3B8; margin-top:10px;">Đưa mã QR trên trụ vào khung quét</div>
+                        <div style="font-family:Consolas,monospace; color:#00E5B4; font-weight:800; font-size:16px; margin:12px 0;">[ @Sim.SelectedCharger.QrCode ]</div>
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success"
+                                   OnClick="@(() => { _qrInput = Sim.SelectedCharger.QrCode; ScanQr(); _showCamera = false; })"
+                                   Style="border-radius:10px; font-weight:700;">
+                            Xác nhận quét mã này
+                        </MudButton>
+                    </div>
+                }
                 <div class="d-flex gap-1 mt-2 flex-wrap">
                     @foreach (var ch in Sim.Chargers)
                     {
@@ -115,6 +130,13 @@ else
                 </MudItem>
             </MudGrid>
 
+            @if (Sim.IsCharging)
+            {
+                <div class="mb-3 px-3 py-2" style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; font-size:12px; color:#0E7C61;">
+                    <b>@Sim.ChargingPhase</b> • @Sim.VoltageV.ToString("0")V / @Sim.CurrentA.ToString("0.0")A • Pin @Sim.BatteryTempC.ToString("0.0")°C
+                </div>
+            }
+
             <!-- NÚT BẮT ĐẦU / DỪNG SẠC -->
             @if (!Sim.IsCharging)
             {
@@ -129,13 +151,45 @@ else
                 <MudButton Variant="Variant.Filled" Color="Color.Error" FullWidth Size="Size.Large"
                            StartIcon="@Icons.Material.Filled.StopCircle" OnClick="StopFromAppAsync"
                            Style="border-radius:16px; height:52px; font-weight:800; font-size:15px;">
-                    Dừng sạc &amp; Thanh toán (@Sim.EstimatedCostVnd.ToString("N0") đ)
+                    Dừng sạc &amp; Lập hóa đơn (@Sim.EstimatedCostVnd.ToString("N0") đ)
                 </MudButton>
+            }
+
+            @if (_invoice is not null)
+            {
+                <MudPaper Class="pa-4 mt-3" Outlined="true" Style="border-radius:16px; border-color:#0E7C61; background:#F0FDF4;">
+                    <div class="d-flex justify-space-between align-center mb-2">
+                        <span style="font-weight:800; color:#0B192C;">HÓA ĐƠN @_invoice.SoHoaDon</span>
+                        <MudChip T="string" Size="Size.Small" Color="@(_invoicePaid ? Color.Success : Color.Warning)" Style="font-weight:700;">
+                            @(_invoicePaid ? "ĐÃ THANH TOÁN" : "CHỜ THANH TOÁN")
+                        </MudChip>
+                    </div>
+                    <div style="font-size:12.5px; color:#334155;">
+                        Sản lượng: <b>@_invoice.DienNangKwh.ToString("0.00") kWh</b> • Thời gian: <b>@_invoice.SoPhutSac phút</b><br />
+                        Tổng tiền: <b style="color:#0E7C61; font-size:16px;">@_invoice.TongTien.ToString("N0") đ</b>
+                    </div>
+                    @if (!_invoicePaid)
+                    {
+                        @if (_payMethods.Count > 0)
+                        {
+                            <MudSelect T="long" @bind-Value="_selectedMethodId" Label="Phương thức thanh toán" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2 bg-white" FullWidth>
+                                @foreach (var pm in _payMethods)
+                                {
+                                    <MudSelectItem T="long" Value="@pm.MaPhuongThuc">@pm.TenPhuongThuc (@pm.NhaCungCap)</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth Class="mt-2" Disabled="_paying"
+                                   StartIcon="@Icons.Material.Filled.QrCode2" OnClick="PayInvoiceNowAsync" Style="border-radius:12px; font-weight:800;">
+                            @(_paying ? "Đang xử lý thanh toán..." : "Thanh toán QR ngay (Payment :5109)")
+                        </MudButton>
+                    }
+                </MudPaper>
             }
 
             <div class="d-flex justify-space-between mt-3">
                 <MudButton Size="Size.Small" Variant="Variant.Text" Href="/history" StartIcon="@Icons.Material.Filled.ReceiptLong">Hóa đơn &amp; Lịch sử</MudButton>
-                <MudButton Size="Size.Small" Variant="Variant.Text" Href="/kiosk" StartIcon="@Icons.Material.Filled.Cable">Mở Cụm Xe/Trụ</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Href="/kiosk" Target="_blank" StartIcon="@Icons.Material.Filled.Cable">Mở Cụm Xe/Trụ</MudButton>
             </div>
         </div>
     </MudPaper>
@@ -147,6 +201,12 @@ else
     private string _qrInput = "EV-TRU-03";
     private string? _scanMsg;
     private bool _scanOk;
+    private bool _showCamera;
+    private InvoiceItemDto? _invoice;
+    private List<PaymentMethodDto> _payMethods = [];
+    private long _selectedMethodId = 1;
+    private bool _paying;
+    private bool _invoicePaid;
 
     protected override async Task OnInitializedAsync()
     {
@@ -181,6 +241,8 @@ else
     private async Task StartFromAppAsync()
     {
         if (!Auth.MaTaiKhoan.HasValue) return;
+        _invoice = null;
+        _invoicePaid = false;
         var (ok, msg) = await Sim.StartChargingAsync(Auth.MaTaiKhoan.Value, Auth.HoTen ?? Auth.Email ?? "Khách hàng");
         _scanOk = ok;
         _scanMsg = msg;
@@ -189,8 +251,56 @@ else
 
     private async Task StopFromAppAsync()
     {
+        var sessionId = Sim.ActiveSessionId > 0 ? Sim.ActiveSessionId : DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 100000;
+        var kwh = Math.Max(0.1m, Sim.EnergyDeliveredKwh);
+        var mins = Math.Max(1, Sim.SimulatedMinutes);
         await Sim.StopChargingAsync("NGUOI_DUNG_DUNG");
-        Snackbar.Add("Đã dừng sạc và ghi nhận thanh toán/báo cáo!", Severity.Success);
+        Snackbar.Add("Đã dừng sạc! Đang lập hóa đơn từ Billing Service...", Severity.Info);
+
+        if (Auth.MaTaiKhoan.HasValue)
+        {
+            var invRes = await Api.FinalizeSessionInvoiceAsync(sessionId, new
+            {
+                maTaiKhoan = Auth.MaTaiKhoan.Value,
+                maTram = Sim.SelectedCharger.MaTram,
+                khuVuc = Sim.SelectedCharger.KhuVuc,
+                maTruSac = Sim.SelectedCharger.MaTruSac,
+                loaiTru = Sim.SelectedCharger.CongSuatKw >= 40m ? "NHANH" : "THUONG",
+                congSuatKw = Sim.SelectedCharger.CongSuatKw,
+                dienNangKwh = kwh,
+                soPhutSac = mins,
+                thoiGianBatDau = DateTime.UtcNow.AddMinutes(-mins),
+                thoiGianKetThuc = DateTime.UtcNow
+            });
+            if (invRes.Success && invRes.Data is not null)
+            {
+                _invoice = invRes.Data;
+                _invoicePaid = _invoice.TrangThaiThanhToan == "DA_THANH_TOAN";
+                var pmRes = await Api.GetPaymentMethodsAsync();
+                if (pmRes.Success && pmRes.Data is { Count: > 0 })
+                {
+                    _payMethods = pmRes.Data;
+                    _selectedMethodId = _payMethods[0].MaPhuongThuc;
+                }
+            }
+        }
+    }
+
+    private async Task PayInvoiceNowAsync()
+    {
+        if (_invoice is null) return;
+        _paying = true;
+        var res = await Api.PayInvoiceAsync(_invoice.MaHoaDon, _selectedMethodId, $"Thanh toán hóa đơn {_invoice.SoHoaDon}", "THANH_CONG");
+        _paying = false;
+        if (res.Success)
+        {
+            _invoicePaid = true;
+            Snackbar.Add($"Thanh toán thành công hóa đơn {_invoice.SoHoaDon}!", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add(res.ErrorMessage ?? "Không thể thanh toán lúc này.", Severity.Warning);
+        }
     }
 
     private void HandleUpdate() => InvokeAsync(StateHasChanged);

@@ -1,14 +1,21 @@
 @using System.Globalization
 @inject SimulatorService Sim
-@implements IDisposable
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+@implements IAsyncDisposable
 
 <MudPaper Class="pa-4 mb-4 vf-cockpit" Elevation="0" Style="overflow:hidden;">
     <div class="d-flex justify-space-between align-center mb-2 flex-wrap gap-2">
-        <div class="d-flex align-center gap-2">
-            <MudIcon Icon="@Icons.Material.Filled.ElectricCar" Style="color:#00E5B4;" />
-            <MudText Typo="Typo.subtitle1" Style="font-weight:800; color:#FFFFFF;">
-                MÔ PHỎNG TRỰC QUAN: TRỤ SẠC ↔ DÂY CÁP ↔ Ô TÔ ĐIỆN
-            </MudText>
+        <div>
+            <div class="d-flex align-center gap-2">
+                <MudIcon Icon="@Icons.Material.Filled.ElectricCar" Style="color:#00E5B4;" />
+                <MudText Typo="Typo.subtitle1" Style="font-weight:800; color:#FFFFFF;">
+                    MÔ PHỎNG TRỰC QUAN: TRỤ SẠC ↔ DÂY CÁP ↔ Ô TÔ ĐIỆN
+                </MudText>
+            </div>
+            <div style="font-size:12px; color:#94A3B8; margin-top:2px;">
+                💡 Bạn có thể <b>kéo trực tiếp súng sạc</b> từ trụ cắm vào lỗ sạc trên xe (hoặc kéo ngược về trụ để rút dây khi chưa khóa sạc).
+            </div>
         </div>
         <div class="d-flex gap-2 align-center">
             <MudChip T="string" Size="Size.Small"
@@ -33,20 +40,26 @@
         var batColor = Sim.CurrentSoc < 20m ? "#FB7185" : (Sim.CurrentSoc >= 80m ? "#00E5B4" : "#38BDF8");
 
         var cableCaption = !Sim.CablePlugged
-            ? "Súng đang gác trên trụ"
-            : (Sim.IsCharging ? "⚡ ĐANG TRUYỀN ĐIỆN" : (Sim.OcppStatus == "FAULTED" ? "⚠ NGẮT SỰ CỐ" : "Đã cắm khít vào cổng xe"));
-        var cableCaptionY = Sim.CablePlugged ? "166" : "160";
-        var cableCaptionX = Sim.CablePlugged ? "250" : "238";
-        var cableCaptionColor = !Sim.CablePlugged ? "#94A3B8" : statusColor;
+            ? "Kéo súng từ trụ → cắm vào lỗ sạc"
+            : (Sim.IsCharging ? "⚡ ĐANG TRUYỀN ĐIỆN" : (Sim.OcppStatus == "FAULTED" ? "⚠ NGẮT SỰ CỐ" : "Đã cắm khít (kéo về trụ để rút)"));
+        var cableCaptionY = Sim.CablePlugged ? "166" : "158";
+        var cableCaptionX = Sim.CablePlugged ? "250" : "252";
+        var cableCaptionColor = !Sim.CablePlugged ? "#7EE2B8" : statusColor;
 
         var portCaption = Sim.CablePlugged
             ? (Sim.ConnectorLocked ? "🔒 CHỐT KHÓA" : "")
-            : "Lỗ sạc (Đóng)";
-        var portCaptionY = Sim.CablePlugged ? "84" : "100";
+            : "Lỗ sạc (Thả vào đây)";
+        var portCaptionY = Sim.CablePlugged ? "84" : "98";
         var portCaptionColor = Sim.CablePlugged ? statusColor : "#94A3B8";
+        var isFaultedAttr = (Sim.OcppStatus is "FAULTED" or "UNAVAILABLE") ? "1" : "0";
     }
 
-    <svg viewBox="0 0 880 245" width="100%" style="max-height:245px; display:block; border-radius:14px; background:linear-gradient(180deg, #091220 0%, #102038 78%, #162944 100%); border:1px solid rgba(255,255,255,0.08);">
+    <svg id="ev-stage-svg"
+         data-plugged="@(Sim.CablePlugged ? "1" : "0")"
+         data-locked="@(Sim.IsCharging ? "1" : "0")"
+         data-faulted="@isFaultedAttr"
+         viewBox="0 0 880 245" width="100%"
+         style="max-height:245px; display:block; user-select:none; touch-action:none; border-radius:14px; background:linear-gradient(180deg, #091220 0%, #102038 78%, #162944 100%); border:1px solid rgba(255,255,255,0.08);">
         <defs>
             <linearGradient id="carBodyGrad" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#E2E8F0" />
@@ -91,25 +104,11 @@
             <rect x="76" y="140" width="58" height="3" rx="1.5" fill="#0E7C61" opacity="0.5" />
             <rect x="150" y="114" width="14" height="28" rx="4" fill="#1E293B" />
             <circle cx="157" cy="128" r="4" fill="@(Sim.CablePlugged ? "#334155" : "#00E5B4")" />
-        </g>
 
-        <!-- ==================== DÂY CÁP & SÚNG SẠC ==================== -->
-        @if (!Sim.CablePlugged)
-        {
-            <path d="M 144 168 C 190 198, 198 148, 166 130" fill="none" stroke="#475569" stroke-width="7" stroke-linecap="round" />
-            <rect x="156" y="118" width="18" height="12" rx="3" fill="#0F172A" stroke="#64748B" stroke-width="1.5" />
-        }
-        else
-        {
-            <path d="M 144 168 C 205 215, 278 205, 344 126" fill="none" stroke="#1E293B" stroke-width="11" stroke-linecap="round" />
-            <path d="M 144 168 C 205 215, 278 205, 344 126" fill="none" stroke="@statusColor" stroke-width="5.5" stroke-linecap="round"
-                  class="@(Sim.IsCharging ? "cable-flowing" : "")" />
-            <g>
-                <rect x="336" y="116" width="24" height="14" rx="4" fill="#0F172A" stroke="@statusColor" stroke-width="2" />
-                <rect x="357" y="119" width="10" height="8" rx="2" fill="@statusColor" />
-            </g>
-        }
-        <text x="@cableCaptionX" y="@cableCaptionY" text-anchor="middle" fill="@cableCaptionColor" font-size="11" font-weight="800">@cableCaption</text>
+            <!-- Vòng gợi ý khi kéo súng về trụ để rút -->
+            <circle id="ev-holster-target" cx="164" cy="128" r="24" fill="rgba(0,229,180,0.12)"
+                    stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 4" style="display:none;" />
+        </g>
 
         <!-- ==================== CHIẾC Ô TÔ ĐIỆN SUV ==================== -->
         <g>
@@ -166,6 +165,9 @@
                 {
                     <rect x="356" y="109" width="26" height="26" rx="6" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5" />
                 }
+                <!-- Vòng sáng mục tiêu khi đang kéo súng lại gần -->
+                <circle id="ev-port-target" cx="369" cy="122" r="19" fill="rgba(56,189,248,0.12)"
+                        stroke="#38BDF8" stroke-width="2.5" stroke-dasharray="5 4" style="display:none;" />
             </g>
             <text x="369" y="125" text-anchor="middle" fill="#334155" font-size="8.5" font-weight="800">@(Sim.CablePlugged ? "" : "EV")</text>
             <text x="369" y="@portCaptionY" text-anchor="middle" fill="@portCaptionColor" font-size="9.5" font-weight="800">@portCaption</text>
@@ -188,11 +190,77 @@
                 <line x1="674" y1="176" x2="714" y2="176" stroke="#475569" stroke-width="2.5" />
             </g>
         </g>
+
+        <!-- ==================== DÂY CÁP & SÚNG SẠC TƯƠNG TÁC KÉO THẢ ==================== -->
+        @if (!Sim.CablePlugged)
+        {
+            <g id="ev-gun-holster" style="cursor:@(Sim.OcppStatus is "FAULTED" or "UNAVAILABLE" ? "not-allowed" : "grab");">
+                <path d="M 144 168 C 190 198, 198 148, 166 130" fill="none" stroke="#475569" stroke-width="7" stroke-linecap="round" />
+                <!-- Vùng bấm/kéo rộng rãi quanh đầu súng -->
+                <circle cx="167" cy="124" r="22" fill="rgba(0,229,180,0.12)" class="led-pulse" />
+                <rect x="155" y="116" width="22" height="15" rx="4" fill="#0F172A" stroke="#00E5B4" stroke-width="2" />
+                <rect x="174" y="119" width="7" height="9" rx="2" fill="#00E5B4" />
+            </g>
+        }
+        else
+        {
+            <g id="ev-gun-plugged" style="cursor:@(Sim.IsCharging ? "not-allowed" : "grab");">
+                <path d="M 144 168 C 205 215, 278 205, 344 126" fill="none" stroke="#1E293B" stroke-width="11" stroke-linecap="round" />
+                <path d="M 144 168 C 205 215, 278 205, 344 126" fill="none" stroke="@statusColor" stroke-width="5.5" stroke-linecap="round"
+                      class="@(Sim.IsCharging ? "cable-flowing" : "")" />
+                <rect x="334" y="114" width="26" height="16" rx="4" fill="#0F172A" stroke="@statusColor" stroke-width="2" />
+                <rect x="357" y="118" width="10" height="8" rx="2" fill="@statusColor" />
+            </g>
+        }
+
+        <text x="@cableCaptionX" y="@cableCaptionY" text-anchor="middle" fill="@cableCaptionColor" font-size="11" font-weight="800">@cableCaption</text>
+
+        <!-- LỚP KÉO THẢ 60FPS TRONG TRÌNH DUYỆT -->
+        <g id="ev-drag-layer" style="display:none; pointer-events:none;">
+            <path id="ev-drag-cable-bg" d="M 144 168 L 165 124" fill="none" stroke="#1E293B" stroke-width="11" stroke-linecap="round" />
+            <path id="ev-drag-cable" d="M 144 168 L 165 124" fill="none" stroke="#00E5B4" stroke-width="5.5" stroke-linecap="round" />
+            <g id="ev-drag-gun" transform="translate(155, 116)">
+                <rect x="0" y="0" width="26" height="15" rx="4" fill="#0F172A" stroke="#00E5B4" stroke-width="2.2" />
+                <rect x="23" y="3" width="9" height="9" rx="2" fill="#00E5B4" />
+            </g>
+        </g>
     </svg>
 </MudPaper>
 
 @code {
+    private DotNetObjectReference<ChargingVisualStage>? _dotNetRef;
+
     protected override void OnInitialized() => Sim.OnUpdated += HandleUpdate;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("evChargeDrag.init", "ev-stage-svg", _dotNetRef);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnGunPluggedByDragAsync()
+    {
+        await Sim.PlugCableAsync();
+        Snackbar.Add($"Đã cắm súng {Sim.SelectedCharger.LoaiDauSac} vào cổng sạc trên xe!", Severity.Success);
+    }
+
+    [JSInvokable]
+    public async Task OnGunUnpluggedByDragAsync()
+    {
+        await Sim.UnplugCableAsync();
+        Snackbar.Add("Đã rút súng sạc và đóng nắp cổng sạc.", Severity.Info);
+    }
+
     private void HandleUpdate() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Sim.OnUpdated -= HandleUpdate;
+
+    public async ValueTask DisposeAsync()
+    {
+        Sim.OnUpdated -= HandleUpdate;
+        _dotNetRef?.Dispose();
+        await Task.CompletedTask;
+    }
 }

@@ -24,6 +24,12 @@ public record RevenueDetailDto(string Ngay, decimal DoanhThu, int SoGiaoDich);
 public record RevenueReportDto(string TuNgay, string DenNgay, decimal TongDoanhThu, int SoGiaoDich, List<RevenueDetailDto> ChiTiet);
 public record UsageDetailDto(string Ngay, int SoLuotDatCho, int SoPhienSac, decimal TongDienNangKwh, int TongPhutSuDung);
 public record UsageReportDto(string TuNgay, string DenNgay, int SoLuotDatCho, int SoPhienSac, int TongPhutSuDung, decimal TongDienNangKwh, List<UsageDetailDto> ChiTiet);
+public record ServiceHealthItemDto(string Key, string Name, int Port, string Owner, bool Online, long LatencyMs);
+public record ServiceHealthMatrixDto(DateTime CheckedAtUtc, int Total, int OnlineCount, List<ServiceHealthItemDto> Services);
+public record TariffItemDto(long MaDonGia, long? MaTram, string TenDonGia, string LoaiTru, string KhungGio, string? GioBatDau, string? GioKetThuc, decimal DonGiaKwh, decimal PhiThoiGianMoiPhut, decimal PhiDichVu, string TrangThai, string? MoTa);
+public record BillingBreakdownDto(long MaBanGhiTinhPhi, long MaDonGia, string TenDonGia, string KhungGio, string LoaiTru, decimal DonGiaKwh, decimal PhiThoiGianMoiPhut, decimal TienDien, decimal TienThoiGian, decimal PhiDichVu, decimal TongChiPhi);
+public record InvoiceItemDto(long MaHoaDon, string SoHoaDon, long MaPhienSac, long MaTaiKhoan, long MaTram, decimal DienNangKwh, int SoPhutSac, decimal TongTien, string TrangThaiThanhToan, BillingBreakdownDto? ChiTietTinhPhi);
+public record PaymentMethodDto(long MaPhuongThuc, string TenPhuongThuc, string? NhaCungCap, string TrangThai);
 
 public class EvChargeApiClient
 {
@@ -282,6 +288,25 @@ public class EvChargeApiClient
         if (res.Success && res.Data is not null)
             _auth.SetUnreadCount(res.Data.Total);
     }
+
+    // ---------------- GATEWAY HEALTH & PHI SERVICES (TARIFF / BILLING / PAYMENT) ----------------
+    public Task<ApiResult<ServiceHealthMatrixDto>> GetServiceHealthMatrixAsync() =>
+        SendAsync<ServiceHealthMatrixDto>(HttpMethod.Get, "/health/services", auth: false, retryRefresh: false);
+
+    public Task<ApiResult<PagedResult<TariffItemDto>>> GetTariffsAsync(int page = 1, int pageSize = 50) =>
+        SendAsync<PagedResult<TariffItemDto>>(HttpMethod.Get, $"/api/v1/tariffs?page={page}&pageSize={pageSize}");
+
+    public Task<ApiResult<TariffItemDto>> CreateTariffAsync(object payload) =>
+        SendAsync<TariffItemDto>(HttpMethod.Post, "/api/v1/tariffs", payload);
+
+    public Task<ApiResult<InvoiceItemDto>> FinalizeSessionInvoiceAsync(long maPhienSac, object payload) =>
+        SendAsync<InvoiceItemDto>(HttpMethod.Post, $"/api/v1/billing/sessions/{maPhienSac}/finalize", payload);
+
+    public Task<ApiResult<List<PaymentMethodDto>>> GetPaymentMethodsAsync() =>
+        SendAsync<List<PaymentMethodDto>>(HttpMethod.Get, "/api/v1/payments/methods");
+
+    public Task<ApiResult<JsonElement>> PayInvoiceAsync(long maHoaDon, long maPhuongThuc, string? ghiChu = null, string giaLapKetQua = "THANH_CONG") =>
+        SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/payments/pay", new { maHoaDon, maPhuongThuc, ghiChu, giaLapKetQua });
 
     // ---------------- OPTIONAL FULL-SOA (DEVICE / SESSION) ----------------
     public Task<ApiResult<bool>> TryUpdateDeviceStatusAsync(long maTruSac, string trangThai, string? lyDo = null) =>
