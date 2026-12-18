@@ -401,24 +401,6 @@ public class SimulatorService : IDisposable
             msg1.Headers.Add("X-Internal-Key", InternalKey);
             await client.SendAsync(msg1);
 
-            using var msg2 = new HttpRequestMessage(HttpMethod.Post, "/api/v1/reports/events")
-            {
-                Content = JsonContent.Create(new
-                {
-                    loaiSuKien = "THANH_TOAN",
-                    maThamChieu = sessionId + 100000,
-                    maTaiKhoan = accountId,
-                    maTram = ch.MaTram,
-                    khuVuc = ch.KhuVuc,
-                    maTruSac = ch.MaTruSac,
-                    soTien = totalVnd,
-                    trangThai = "THANH_CONG",
-                    thoiGian = endUtc
-                })
-            };
-            msg2.Headers.Add("X-Internal-Key", InternalKey);
-            await client.SendAsync(msg2);
-
             using var msg3 = new HttpRequestMessage(HttpMethod.Post, "/api/v1/notifications/events")
             {
                 Content = JsonContent.Create(new
