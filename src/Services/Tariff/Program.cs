@@ -248,6 +248,22 @@ tariffs.MapPatch("/{maDonGia:long}/status", async (HttpContext ctx, long maDonGi
     return Results.Ok(ToDto(entity));
 }).RequireAuthorization();
 
+// 3b. DeleteTariff: DELETE /tariffs/{maDonGia} (QUAN_TRI, NHAN_VIEN)
+tariffs.MapDelete("/{maDonGia:long}", async (HttpContext ctx, long maDonGia, TariffDbContext db) =>
+{
+    if (!IsStaffOrAdmin(ctx))
+        return Results.Problem(statusCode: 403, title: "Chỉ quản trị viên hoặc nhân viên được xóa đơn giá");
+
+    var entity = await db.DonGiaSacs.FirstOrDefaultAsync(x => x.MaDonGia == maDonGia);
+    if (entity is null)
+        return Results.Problem(statusCode: 404, title: "Không tìm thấy đơn giá");
+
+    db.DonGiaSacs.Remove(entity);
+    await db.SaveChangesAsync();
+
+    return Results.NoContent();
+}).RequireAuthorization();
+
 // 4. ListTariffs: GET /tariffs (Đã đăng nhập hoặc Nội bộ)
 tariffs.MapGet("/", async (
     HttpContext ctx,

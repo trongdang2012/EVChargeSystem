@@ -15,3 +15,4 @@
 - `POST /tariffs` (`CreateTariff` — `QUAN_TRI` / `NHAN_VIEN`)
 - `PUT /tariffs/{maDonGia}` (`UpdateTariff` — `QUAN_TRI` / `NHAN_VIEN`)
 - `PATCH /tariffs/{maDonGia}/status` (`UpdateTariffStatus` — `QUAN_TRI` / `NHAN_VIEN`)
+- `DELETE /tariffs/{maDonGia}` (`DeleteTariff` — `QUAN_TRI` / `NHAN_VIEN`)

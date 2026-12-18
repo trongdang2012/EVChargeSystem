@@ -29,7 +29,10 @@ public record ServiceHealthMatrixDto(DateTime CheckedAtUtc, int Total, int Onlin
 public record TariffItemDto(long MaDonGia, long? MaTram, string TenDonGia, string LoaiTru, string KhungGio, string? GioBatDau, string? GioKetThuc, decimal DonGiaKwh, decimal PhiThoiGianMoiPhut, decimal PhiDichVu, string TrangThai, string? MoTa);
 public record BillingBreakdownDto(long MaBanGhiTinhPhi, long MaDonGia, string TenDonGia, string KhungGio, string LoaiTru, decimal DonGiaKwh, decimal PhiThoiGianMoiPhut, decimal TienDien, decimal TienThoiGian, decimal PhiDichVu, decimal TongChiPhi);
 public record InvoiceItemDto(long MaHoaDon, string SoHoaDon, long MaPhienSac, long MaTaiKhoan, long MaTram, decimal DienNangKwh, int SoPhutSac, decimal TongTien, string TrangThaiThanhToan, BillingBreakdownDto? ChiTietTinhPhi);
-public record PaymentMethodDto(long MaPhuongThuc, string TenPhuongThuc, string? NhaCungCap, string TrangThai);
+public record PaymentMethodDto(long MaPhuongThuc, string TenPhuongThuc, string? NhaCungCap, string TrangThai, string? MaCode = null, string? LoaiPhuongThuc = null);
+public record PaymentTransactionDto(long MaGiaoDich, string MaThamChieuNoiBo, long MaHoaDon, string SoHoaDon, decimal SoTien, string TrangThai, string? MaThamChieuCong, string? NhaCungCapCong, string? MaNganHang, string? CheckoutUrl, string? GhiChuKetQua, DateTime? ThoiGianGiaoDich);
+public record CreateVnPayUrlResultDto(PaymentTransactionDto GiaoDich, string PaymentUrl, bool SoTienKhoaCung);
+public record VnPayCallbackResultDto(bool IsValidSignature, bool IsSuccess, bool DaXuLyTruocDo, string? ResponseCode, string? TransactionId, string Message, PaymentTransactionDto? GiaoDich, bool DaCapNhatHoaDon, bool DaDongBoBaoCao, bool DaGuiThongBao);
 public record StationSummaryDto(long MaTram, string TenTram, string DiaChi, string KhuVuc, double? ViDo, double? KinhDo, string TrangThai, int TongSoTru, int SoTruTrong, List<int>? LoaiDauSacHoTro);
 public record PortDto(long MaCongSac, string TenCong, int MaLoaiDauSac, string TrangThai);
 public record ChargerDetailDto(long MaTruSac, long MaTram, string TenTru, string MaQr, decimal CongSuatKw, string TrangThai, List<PortDto>? CongSacs);
@@ -316,6 +319,12 @@ public class EvChargeApiClient
 
     public Task<ApiResult<JsonElement>> PayInvoiceAsync(long maHoaDon, long maPhuongThuc, string? ghiChu = null, string giaLapKetQua = "THANH_CONG") =>
         SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/payments/pay", new { maHoaDon, maPhuongThuc, ghiChu, giaLapKetQua });
+
+    public Task<ApiResult<CreateVnPayUrlResultDto>> CreateVnPayUrlAsync(long maHoaDon, string returnUrl, string? ghiChu = null) =>
+        SendAsync<CreateVnPayUrlResultDto>(HttpMethod.Post, "/api/v1/payments/vnpay/create-url", new { maHoaDon, returnUrl, ghiChu });
+
+    public Task<ApiResult<VnPayCallbackResultDto>> ProcessVnPayCallbackAsync(string rawQueryString) =>
+        SendAsync<VnPayCallbackResultDto>(HttpMethod.Get, $"/api/v1/payments/vnpay/callback{rawQueryString}", auth: false, retryRefresh: false);
 
     // ---------------- STATION / DEVICE / RESERVATION / SESSION ----------------
     public Task<ApiResult<PagedResult<StationSummaryDto>>> GetStationsAsync(string? keyword = null, string? khuVuc = null, int? maLoaiDauSac = null, bool? chiConTrong = null, int page = 1, int pageSize = 50)
