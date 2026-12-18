@@ -116,13 +116,15 @@
     {
         PaletteLight = new PaletteLight
         {
-            Primary = "#0E7C61",
+            Primary = "#0891B2",
             Secondary = "#0B192C",
-            Success = "#00B18F",
-            Warning = "#E6A100",
-            Error = "#E11D48",
-            Background = "#F3F6FA",
+            Success = "#0E7C61",
+            Warning = "#D97706",
+            Error = "#DC2626",
+            Background = "#F4F8FB",
             Surface = "#FFFFFF",
+            TextPrimary = "#0F172A",
+            TextSecondary = "#475569",
             AppbarBackground = "#0B192C",
             DrawerBackground = "#0B192C",
             DrawerText = "#E2E8F0",
@@ -199,7 +201,7 @@
                             await InvokeAsync(async () =>
                             {
                                 await Api.RefreshUnreadCountAsync();
-                                Snackbar.Add($"🔔 {title}", Severity.Info);
+                                Snackbar.Add($"Thông báo mới: {title}", Severity.Info);
                                 StateHasChanged();
                             });
                             evName = null;

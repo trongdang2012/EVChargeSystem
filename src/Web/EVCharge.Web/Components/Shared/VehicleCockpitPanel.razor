@@ -9,8 +9,9 @@
                 <MudText Typo="Typo.caption" Style="color:#94A3B8;">@Sim.ActiveVehicleLabel</MudText>
             </div>
             <MudChip T="string" Size="Size.Small"
+                     Icon="@(Sim.ConnectorLocked ? Icons.Material.Filled.Lock : (Sim.CablePlugged ? Icons.Material.Filled.ElectricalServices : Icons.Material.Filled.RadioButtonUnchecked))"
                      Style="@($"background:{(Sim.CablePlugged ? "rgba(0,229,180,0.18)" : "rgba(148,163,184,0.18)")}; color:{(Sim.CablePlugged ? "#00E5B4" : "#CBD5E1")}; font-weight:700;")">
-                @(Sim.ConnectorLocked ? "🔒 Khóa chốt sạc" : (Sim.CablePlugged ? "🔌 Đã cắm cổng sạc" : "Cổng sạc đóng"))
+                @(Sim.ConnectorLocked ? "Khóa chốt sạc" : (Sim.CablePlugged ? "Đã cắm cổng sạc" : "Cổng sạc đóng"))
             </MudChip>
         </div>
 

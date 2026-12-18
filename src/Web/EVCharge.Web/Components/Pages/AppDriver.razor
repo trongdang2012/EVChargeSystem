@@ -98,7 +98,7 @@ else
                         </MudButton>
                     </div>
                 }
-                <div class="d-flex gap-1 mt-2 flex-wrap">
+                <div class="d-flex gap-2 mt-3 flex-wrap">
                     @foreach (var ch in Sim.Chargers)
                     {
                         <MudChip T="string" Size="Size.Small" OnClick="@(() => { _qrInput = ch.QrCode; ScanQr(); })" Style="cursor:pointer;">
@@ -112,20 +112,20 @@ else
             <MudGrid Spacing="2" Class="mb-3">
                 <MudItem xs="4">
                     <div class="vf-stat-pill text-center">
-                        <div style="font-size:11px; color:#64748B;">Công suất</div>
-                        <b style="color:#0E7C61; font-size:15px;">@Sim.InstantPowerKw.ToString("0.0") kW</b>
+                        <div style="font-size:11px; color:#475569; font-weight:600;">Công suất</div>
+                        <b class="ev-mono" style="color:#0E7C61; font-size:15px;">@Sim.InstantPowerKw.ToString("0.0") kW</b>
                     </div>
                 </MudItem>
                 <MudItem xs="4">
                     <div class="vf-stat-pill text-center">
-                        <div style="font-size:11px; color:#64748B;">Đã nạp</div>
-                        <b style="color:#0B192C; font-size:15px;">@Sim.EnergyDeliveredKwh.ToString("0.00") kWh</b>
+                        <div style="font-size:11px; color:#475569; font-weight:600;">Đã nạp</div>
+                        <b class="ev-mono" style="color:#0B192C; font-size:15px;">@Sim.EnergyDeliveredKwh.ToString("0.00") kWh</b>
                     </div>
                 </MudItem>
                 <MudItem xs="4">
-                    <div class="vf-stat-pill text-center" style="background:#E6F7F3; border-color:#94D3BC;">
-                        <div style="font-size:11px; color:#0E7C61;">Tạm tính</div>
-                        <b style="color:#0E7C61; font-size:15px;">@Sim.EstimatedCostVnd.ToString("N0")đ</b>
+                    <div class="vf-stat-pill text-center" style="background:#ECFEFF; border-color:#A5F3FC;">
+                        <div style="font-size:11px; color:#0E7490; font-weight:600;">Tạm tính</div>
+                        <b class="ev-mono" style="color:#0E7490; font-size:15px;">@Sim.EstimatedCostVnd.ToString("N0")đ</b>
                     </div>
                 </MudItem>
             </MudGrid>
