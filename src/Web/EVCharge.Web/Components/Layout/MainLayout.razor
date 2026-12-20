@@ -72,6 +72,7 @@
                 <ActivatorContent>
                     <MudButton Color="Color.Inherit" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.AccountCircle"
                                EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+                               OnClick="@context.ToggleAsync"
                                Style="text-transform:none; padding: 4px 10px; min-width: 0; border-radius: 10px; background: rgba(255,255,255,0.08);">
                         <div class="d-flex flex-column align-start" style="line-height:1.15;">
                             <span class="ev-user-name" style="font-weight:700;">@(Auth.HoTen ?? Auth.Email ?? $"Tài khoản #{Auth.MaTaiKhoan}")</span>
