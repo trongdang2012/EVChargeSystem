@@ -15,7 +15,7 @@
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudAppBar Elevation="0" Style="background: linear-gradient(90deg, #0B192C 0%, #10494A 65%, #0E7C61 100%); border-bottom: 1px solid rgba(255,255,255,0.12);">
+    <MudAppBar Elevation="0" Style="background: linear-gradient(90deg, #0B192C 0%, #10494A 65%, #0E7C61 100%);">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" />
         <img src="evcharge-logo.svg" alt="EVCharge" width="30" height="30" style="border-radius:8px; flex-shrink:0;" class="mr-2" />
         <MudText Typo="Typo.h6" Style="font-weight:800; letter-spacing:0.4px; color:#FFFFFF;">EV<span style="color:#00E5B4;">Charge</span></MudText>
@@ -106,7 +106,7 @@
     </MudAppBar>
 
     <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Responsive"
-               Style="background:#0B192C; border-right: 1px solid rgba(255,255,255,0.08);">
+               Style="background:#0B192C;">
         <NavMenu />
     </MudDrawer>
 
@@ -122,6 +122,10 @@
 
     private readonly MudTheme _theme = new()
     {
+        LayoutProperties = new LayoutProperties
+        {
+            DefaultBorderRadius = "8px"
+        },
         PaletteLight = new PaletteLight
         {
             Primary = "#0891B2",

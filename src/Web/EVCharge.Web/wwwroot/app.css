@@ -50,16 +50,15 @@ html, body {
 
 .mud-drawer .mud-nav-link {
     color: #E2E8F0 !important;
-    border-radius: 10px;
-    margin: 3px 10px;
+    border-radius: 6px;
+    margin: 2px 8px;
     transition: background-color 180ms ease, color 180ms ease;
 }
 
 .mud-drawer .mud-nav-link.active {
-    background: linear-gradient(90deg, rgba(8, 145, 178, 0.34) 0%, rgba(14, 124, 97, 0.14) 100%) !important;
+    background: rgba(8, 145, 178, 0.28) !important;
     color: #FFFFFF !important;
     font-weight: 700 !important;
-    border-left: 3px solid var(--ev-accent-bright);
 }
 
 .mud-drawer .mud-nav-link:hover {
@@ -67,64 +66,63 @@ html, body {
 }
 
 .ev-card {
-    border-radius: 16px !important;
+    border-radius: 8px !important;
     background: var(--ev-surface) !important;
-    border: 1px solid var(--ev-border);
-    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04) !important;
-    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+    border: none !important;
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.06) !important;
+    transition: box-shadow 200ms ease;
 }
 
 .ev-card:hover {
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08) !important;
-    border-color: #BAE6FD;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
 }
 
 .vf-hero {
-    border-radius: 20px !important;
+    border-radius: 10px !important;
     background: linear-gradient(135deg, #0B192C 0%, #0E3A4D 54%, #0891B2 100%) !important;
     color: #FFFFFF !important;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 14px 34px rgba(11, 25, 44, 0.18) !important;
+    border: none !important;
+    box-shadow: 0 8px 24px rgba(11, 25, 44, 0.14) !important;
 }
 
 .vf-cockpit {
-    border-radius: 18px !important;
+    border-radius: 8px !important;
     background: radial-gradient(circle at top right, #162944 0%, #0B1220 72%) !important;
     color: #F8FAFC !important;
-    border: 1px solid #1E293B;
-    box-shadow: 0 12px 30px rgba(11, 18, 32, 0.28) !important;
+    border: none !important;
+    box-shadow: 0 8px 22px rgba(11, 18, 32, 0.22) !important;
 }
 
 .vf-kiosk {
-    border-radius: 18px !important;
+    border-radius: 8px !important;
     background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%) !important;
-    border: 1.5px solid #CBD5E1;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+    border: none !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
 }
 
 .vf-phone-shell {
     max-width: 480px;
     margin: 0 auto;
-    border-radius: 26px !important;
-    border: 5px solid #0F172A;
+    border-radius: 12px !important;
+    border: 3px solid #0F172A;
     background: #F8FAFC !important;
     overflow: hidden;
-    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.18) !important;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16) !important;
 }
 
 .vf-stat-pill {
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 12px 14px;
     background: #F1F5F9;
-    border: 1px solid #E2E8F0;
+    border: none;
     font-variant-numeric: tabular-nums;
 }
 
 .vf-stat-pill-dark {
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 12px 14px;
     background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: none;
     font-variant-numeric: tabular-nums;
 }
 
@@ -195,12 +193,12 @@ html, body {
 @media (max-width: 600px) {
     .ev-card, .vf-hero, .vf-kiosk {
         padding: 14px !important;
-        border-radius: 14px !important;
+        border-radius: 8px !important;
     }
 
     .vf-stat-pill, .vf-stat-pill-dark {
         padding: 8px 6px;
-        border-radius: 10px;
+        border-radius: 6px;
     }
 
     .ev-user-name {

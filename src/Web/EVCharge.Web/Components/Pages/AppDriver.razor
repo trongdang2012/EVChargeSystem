@@ -50,7 +50,7 @@ else
                     </MudChip>
                 </div>
 
-                <MudPaper Class="pa-3 pa-sm-4 mb-3" Style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.18); border-radius:16px; color:#fff;" Elevation="0">
+                <MudPaper Class="pa-3 pa-sm-4 mb-3" Style="background:rgba(255,255,255,0.1); border-radius:8px; color:#fff;" Elevation="0">
                     <div class="d-flex justify-space-between align-center gap-2">
                         <div style="min-width:0;">
                             <div style="font-size:12px; color:#CBD5E1;">Tầm hoạt động</div>
@@ -129,7 +129,7 @@ else
                                    Color="@(_showCamera ? Color.Error : Color.Secondary)"
                                    OnClick="ToggleCameraAsync" FullWidth
                                    StartIcon="@(_showCamera ? Icons.Material.Filled.VideocamOff : Icons.Material.Filled.QrCodeScanner)"
-                                   Style="border-radius:12px; height:40px; white-space:nowrap; font-weight:700;">
+                                   Style="border-radius:8px; height:40px; white-space:nowrap; font-weight:700;">
                             @(_showCamera ? "Đóng Camera" : "Quét QR")
                         </MudButton>
                     </MudItem>
@@ -156,11 +156,10 @@ else
                 <div class="d-flex gap-2 align-center flex-wrap mb-3">
                     <input id="ev-qr-file-input" type="file" accept="image/*" style="display:none;" @onchange="OnQrFileSelectedAsync" />
                     <label for="ev-qr-file-input" class="mud-button-root mud-button mud-button-outlined mud-button-outlined-primary mud-button-outlined-size-small mud-ripple"
-                           style="border-radius:10px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; font-size:12.5px; font-weight:600; text-transform:none;">
+                           style="border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; font-size:12.5px; font-weight:600; text-transform:none;">
                         <span class="material-icons" style="font-size:17px;">image_search</span>
-                        Quét từ ảnh mã QR
+                        Quét từ ảnh QR
                     </label>
-                    <span style="font-size:11.5px; color:#64748B;">Hỗ trợ giải mã ảnh PNG/JPG chụp từ trụ sạc</span>
                 </div>
                 <div id="ev-qr-file-scratch" style="display:none;"></div>
 
@@ -185,7 +184,7 @@ else
                 {
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Size="Size.Large"
                                StartIcon="@Icons.Material.Filled.ElectricBolt" OnClick="StartFromAppAsync"
-                               Style="border-radius:14px; min-height:50px; height:auto; padding:10px 16px; font-weight:800; font-size:15px; white-space:normal; line-height:1.3; background:linear-gradient(90deg,#0891B2,#0E7C61);">
+                               Style="border-radius:8px; min-height:48px; height:auto; padding:10px 16px; font-weight:800; font-size:15px; white-space:normal; line-height:1.3; background:linear-gradient(90deg,#0891B2,#0E7C61);">
                         Kích hoạt Sạc ngay
                     </MudButton>
                 }
@@ -193,14 +192,14 @@ else
                 {
                     <MudButton Variant="Variant.Filled" Color="Color.Error" FullWidth Size="Size.Large"
                                StartIcon="@Icons.Material.Filled.StopCircle" OnClick="StopFromAppAsync"
-                               Style="border-radius:14px; min-height:50px; height:auto; padding:10px 16px; font-weight:800; font-size:15px; white-space:normal; line-height:1.3;">
+                               Style="border-radius:8px; min-height:48px; height:auto; padding:10px 16px; font-weight:800; font-size:15px; white-space:normal; line-height:1.3;">
                         Dừng sạc &amp; Lập hóa đơn (@Sim.EstimatedCostVnd.ToString("N0") đ)
                     </MudButton>
                 }
 
                 @if (_invoice is not null)
                 {
-                    <MudPaper Class="pa-3 pa-sm-4 mt-4" Outlined="true" Style="border-radius:14px; border-color:#0E7C61; background:#F0FDF4;">
+                    <MudPaper Class="pa-3 pa-sm-4 mt-4" Elevation="0" Style="border-radius:8px; background:#F0FDF4;">
                         <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-2">
                             <span style="font-weight:800; color:#0B192C;">HÓA ĐƠN @_invoice.SoHoaDon</span>
                             <MudChip T="string" Size="Size.Small" Color="@(_invoicePaid ? Color.Success : Color.Warning)" Style="font-weight:700;">
@@ -224,8 +223,8 @@ else
                             }
                             <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth Class="mt-3" Disabled="_paying"
                                        StartIcon="@Icons.Material.Filled.QrCode2" OnClick="PayInvoiceNowAsync"
-                                       Style="border-radius:12px; font-weight:800; min-height:44px; height:auto; padding:8px 14px; white-space:normal;">
-                                @(_paying ? "Đang xử lý thanh toán..." : "Thanh toán QR ngay (Payment :5109)")
+                                       Style="border-radius:8px; font-weight:800; min-height:44px; height:auto; padding:8px 14px; white-space:normal;">
+                                @(_paying ? "Đang xử lý thanh toán..." : "Thanh toán QR ngay")
                             </MudButton>
                         }
                     </MudPaper>
