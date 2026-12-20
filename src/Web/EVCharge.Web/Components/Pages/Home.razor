@@ -162,16 +162,16 @@ else if (Auth.VaiTro == "KHACH_HANG")
                     Xin chào, @(Auth.HoTen ?? Auth.Email)
                 </MudText>
                 <MudText Typo="Typo.body1" Style="color:#CBD5E1; max-width:680px;">
-                    Mở App Chủ xe để quét mã QR trên trụ sạc, theo dõi phần trăm pin theo thời gian thực và quản lý phương tiện của bạn.
+                    Tìm trạm sạc gần nhất trên bản đồ, đặt giữ chỗ, quét mã QR bật sạc theo thời gian thực và thanh toán hóa đơn trực tiếp.
                 </MudText>
                 <div class="d-flex gap-3 mt-4 flex-wrap">
-                    <MudButton Variant="Variant.Filled" Size="Size.Large" Href="/app" StartIcon="@Icons.Material.Filled.PhoneIphone"
+                    <MudButton Variant="Variant.Filled" Size="Size.Large" Href="/stations" StartIcon="@Icons.Material.Filled.Map"
                                Style="background:#00B18F; color:#fff; border-radius:14px; font-weight:700;">
-                        Mở App Chủ xe
+                        Tìm trạm &amp; Đặt chỗ
                     </MudButton>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Large" Href="/vehicles" StartIcon="@Icons.Material.Filled.ElectricCar"
+                    <MudButton Variant="Variant.Outlined" Size="Size.Large" Href="/app" StartIcon="@Icons.Material.Filled.QrCodeScanner"
                                Style="border-color:#00E5B4; color:#00E5B4; border-radius:14px; font-weight:700;">
-                        Xe điện của tôi
+                        Sạc xe &amp; Quét QR
                     </MudButton>
                     <MudButton Variant="Variant.Text" Size="Size.Large" Href="/kiosk" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew"
                                Style="color:#CBD5E1; font-weight:600; text-transform:none;">
@@ -207,14 +207,14 @@ else if (Auth.VaiTro == "KHACH_HANG")
             <MudCard Class="ev-card pa-5 h-100 d-flex flex-column justify-space-between">
                 <div>
                     <MudAvatar Style="background:#E6F7F3; color:#0E7C61;" Size="Size.Large" Class="mb-3">
-                        <MudIcon Icon="@Icons.Material.Filled.PhoneIphone" />
+                        <MudIcon Icon="@Icons.Material.Filled.QrCodeScanner" />
                     </MudAvatar>
-                    <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">App Chủ xe</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">Sạc xe &amp; Quét QR</MudText>
                     <MudText Typo="Typo.body2" Style="color:#475569;" Class="mb-4">
-                        Quét mã QR trụ sạc (<code>@Sim.SelectedCharger.QrCode</code>), bật/tắt phiên sạc và theo dõi dòng điện trực tiếp.
+                        Quét mã QR trụ sạc (<code>@Sim.SelectedCharger.QrCode</code>), bật/tắt phiên sạc và thanh toán hóa đơn trực tiếp.
                     </MudText>
                 </div>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Href="/app" Style="border-radius:12px;">Vào App Chủ xe</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Href="/app" Style="border-radius:12px;">Mở Sạc xe &amp; Quét QR</MudButton>
             </MudCard>
         </MudItem>
         <MudItem xs="12" md="4">
