@@ -33,9 +33,6 @@ else
             <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small" Href="/history" StartIcon="@Icons.Material.Filled.ReceiptLong">
                 Lịch sử
             </MudButton>
-            <MudButton Variant="Variant.Text" Color="Color.Secondary" Size="Size.Small" Href="/kiosk" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew">
-                Cụm Xe/Trụ
-            </MudButton>
         </div>
     </div>
 
@@ -143,7 +140,7 @@ else
                 {
                     <div class="mb-3 pa-3 text-center" style="border-radius:16px; background:#0B1220; border:1px solid #1E293B;">
                         <div style="font-size:12px; color:#CBD5E1; margin-bottom:10px;">
-                            Đưa camera hướng vào mã QR trên trụ sạc (<span class="ev-mono" style="color:#00E5B4;">/kiosk</span> hoặc <span class="ev-mono" style="color:#00E5B4;">/charger</span>)
+                            Đưa camera hướng vào mã QR dán trên trụ sạc
                         </div>
                         <div id="ev-qr-reader" class="ev-qr-scanner-box"></div>
                         @if (!string.IsNullOrEmpty(_cameraError))
