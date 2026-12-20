@@ -37,6 +37,10 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbContext(
             e.Property(x => x.SoDienThoai).HasColumnName("so_dien_thoai").HasMaxLength(15);
             e.Property(x => x.MatKhauBam).HasColumnName("mat_khau_bam").HasMaxLength(255).IsRequired();
             e.Property(x => x.TrangThai).HasColumnName("trang_thai").HasMaxLength(15).IsRequired();
+            e.Property(x => x.DaXacThucEmail).HasColumnName("da_xac_thuc_email");
+            e.Property(x => x.DaXacThucSdt).HasColumnName("da_xac_thuc_sdt");
+            e.Property(x => x.SoLanDangNhapSai).HasColumnName("so_lan_dang_nhap_sai");
+            e.Property(x => x.KhoaDenLuc).HasColumnName("khoa_den_luc");
             e.Property(x => x.NgayTao).HasColumnName("ngay_tao");
             e.Property(x => x.MaVaiTro).HasColumnName("ma_vai_tro");
             e.HasIndex(x => x.Email).IsUnique();

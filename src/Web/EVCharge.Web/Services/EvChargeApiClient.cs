@@ -13,6 +13,8 @@ public record ApiResult<T>(bool Success, int StatusCode, T? Data, string? ErrorM
 
 public record LoginResponse(string AccessToken, string RefreshToken, DateTime HetHanLuc, string VaiTro);
 public record RegisterResponse(long MaTaiKhoan, string VaiTro);
+public record SendVerifyOtpResponseDto(bool DaGuiMa, string Kenh, string? Dich, bool SentViaSmtp, string? DevOtp);
+public record SecurityStatusDto(long MaTaiKhoan, string Email, string? SoDienThoai, bool DaXacThucEmail, bool DaXacThucSdt, int SoPhienDangHoatDong, int SoLanDangNhapSai, DateTime? KhoaDenLuc);
 public record UserProfileDto(long MaTaiKhoan, string HoTen, string? SoDienThoai, string Email, string? DiaChi, DateOnly? NgaySinh, DateTime NgayCapNhat);
 public record VehicleDto(long MaPhuongTien, string BienSo, string HangXe, string? DongXe, decimal? DungLuongPin, int MaLoaiDauSac, DateTime NgayTao);
 public record ConnectorTypeDto(int MaLoaiDauSac, string TenLoai, string? MoTa);
@@ -178,6 +180,18 @@ public class EvChargeApiClient
 
     public Task<ApiResult<bool>> ResetPasswordStep2Async(string tenDangNhap, string maXacNhan, string matKhauMoi) =>
         SendAsync<bool>(HttpMethod.Post, "/api/v1/auth/password/reset", new { tenDangNhap, maXacNhan, matKhauMoi }, auth: false);
+
+    public Task<ApiResult<SendVerifyOtpResponseDto>> SendVerificationOtpAsync(string tenDangNhap, string kenh) =>
+        SendAsync<SendVerifyOtpResponseDto>(HttpMethod.Post, "/api/v1/auth/verify/send", new { tenDangNhap, kenh }, auth: false);
+
+    public Task<ApiResult<JsonElement>> ConfirmVerificationOtpAsync(string tenDangNhap, string kenh, string maOtp) =>
+        SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/auth/verify/confirm", new { tenDangNhap, kenh, maOtp }, auth: false);
+
+    public Task<ApiResult<SecurityStatusDto>> GetSecurityStatusAsync() =>
+        SendAsync<SecurityStatusDto>(HttpMethod.Get, "/api/v1/auth/security-status");
+
+    public Task<ApiResult<JsonElement>> RevokeAllSessionsAsync() =>
+        SendAsync<JsonElement>(HttpMethod.Post, "/api/v1/auth/sessions/revoke-all");
 
     public Task<ApiResult<bool>> AssignRoleAsync(long maTaiKhoan, string vaiTro) =>
         SendAsync<bool>(HttpMethod.Put, $"/api/v1/auth/accounts/{maTaiKhoan}/role", new { vaiTro });

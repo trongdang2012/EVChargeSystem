@@ -3,42 +3,89 @@
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
 
-<PageTitle>Đăng ký — EVCharge SOA</PageTitle>
+<PageTitle>Đăng ký &amp; Xác thực tài khoản — EVCharge SOA</PageTitle>
 
 <MudGrid Justify="Justify.Center" Class="mt-4">
-    <MudItem xs="12" sm="8" md="5" lg="4">
-        <MudPaper Class="pa-6 ev-card" Elevation="2">
-            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;" Class="mb-1">Đăng ký tài khoản</MudText>
-            <MudText Typo="Typo.caption" Class="mb-4 d-block">Tạo tài khoản Khách hàng mới và tự khởi tạo hồ sơ cá nhân</MudText>
-
-            @if (!string.IsNullOrEmpty(_error))
+    <MudItem xs="12" sm="9" md="6" lg="5">
+        <MudPaper Class="pa-6 ev-card" Elevation="1">
+            @if (_step == 1)
             {
-                <MudAlert Severity="Severity.Error" Class="mb-4" Dense="true">@_error</MudAlert>
+                <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;" Class="mb-1">Đăng ký tài khoản</MudText>
+                <MudText Typo="Typo.caption" Class="mb-4 d-block">Tạo tài khoản Chủ xe mới và xác thực bảo mật qua Gmail hoặc Số điện thoại</MudText>
+
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-4" Dense="true">@_error</MudAlert>
+                }
+
+                <MudTextField @bind-Value="_hoTen" Label="Họ và tên" Variant="Variant.Outlined" Class="mb-3" FullWidth Required="true" />
+                <MudTextField @bind-Value="_email" Label="Email / Gmail" Variant="Variant.Outlined" Class="mb-3" FullWidth Required="true" />
+                <MudTextField @bind-Value="_phone" Label="Số điện thoại (vd: 0912345678)" Variant="Variant.Outlined" Class="mb-3" FullWidth />
+                <MudTextField @bind-Value="_password" Label="Mật khẩu mạnh (≥8 ký tự, chữ hoa, chữ thường, số)" Variant="Variant.Outlined" InputType="InputType.Password" Class="mb-3" FullWidth Required="true" />
+                <MudTextField @bind-Value="_confirm" Label="Nhập lại mật khẩu" Variant="Variant.Outlined" InputType="InputType.Password" Class="mb-4" FullWidth Required="true" />
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Size="Size.Large" Disabled="_loading" OnClick="SubmitAsync" Style="border-radius:12px; font-weight:700;">
+                    @(_loading ? "Đang tạo tài khoản..." : "Tiếp tục & Xác thực tài khoản")
+                </MudButton>
+
+                <div class="text-center mt-4">
+                    <MudLink Href="/login" Color="Color.Secondary">Đã có tài khoản? Đăng nhập</MudLink>
+                </div>
             }
+            else
+            {
+                <MudText Typo="Typo.h5" Color="Color.Primary" Style="font-weight:800;" Class="mb-1">Xác thực tài khoản (OTP)</MudText>
+                <MudText Typo="Typo.body2" Class="mb-4">Chọn nhận mã OTP qua <b>Gmail/Email</b> hoặc <b>Số điện thoại</b> để kích hoạt bảo mật 2 lớp cho tài khoản vừa tạo.</MudText>
 
-            <MudTextField @bind-Value="_hoTen" Label="Họ và tên" Variant="Variant.Outlined" Class="mb-3" FullWidth Required="true" />
-            <MudTextField @bind-Value="_email" Label="Email" Variant="Variant.Outlined" Class="mb-3" FullWidth Required="true" />
-            <MudTextField @bind-Value="_phone" Label="Số điện thoại" Variant="Variant.Outlined" Class="mb-3" FullWidth />
-            <MudTextField @bind-Value="_password" Label="Mật khẩu (tối thiểu 8 ký tự)" Variant="Variant.Outlined" InputType="InputType.Password" Class="mb-3" FullWidth Required="true" />
-            <MudTextField @bind-Value="_confirm" Label="Nhập lại mật khẩu" Variant="Variant.Outlined" InputType="InputType.Password" Class="mb-4" FullWidth Required="true" />
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-3" Dense="true">@_error</MudAlert>
+                }
+                @if (!string.IsNullOrEmpty(_devOtp))
+                {
+                    <MudAlert Severity="Severity.Info" Class="mb-3" Dense="true">
+                        Mã OTP kiểm thử (@_channel): <b class="ev-mono">@_devOtp</b>
+                    </MudAlert>
+                }
 
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Size="Size.Large" Disabled="_loading" OnClick="SubmitAsync">
-                @(_loading ? "Đang tạo tài khoản..." : "Đăng ký")
-            </MudButton>
+                <div class="d-flex gap-2 mb-3">
+                    <MudButton Variant="@(_channel == "EMAIL" ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Email" OnClick="@(() => SendOtpAsync("EMAIL"))" Disabled="_loading" Style="flex:1;">
+                        Gửi OTP qua Gmail
+                    </MudButton>
+                    <MudButton Variant="@(_channel == "SDT" ? Variant.Filled : Variant.Outlined)" Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Sms" OnClick="@(() => SendOtpAsync("SDT"))"
+                               Disabled="@(_loading || string.IsNullOrWhiteSpace(_phone))" Style="flex:1;">
+                        Gửi OTP qua SĐT
+                    </MudButton>
+                </div>
 
-            <div class="text-center mt-4">
-                <MudLink Href="/login" Color="Color.Secondary">Đã có tài khoản? Đăng nhập</MudLink>
-            </div>
+                <MudTextField @bind-Value="_otpInput" Label="Nhập mã OTP (6 số)" Variant="Variant.Outlined" Class="mb-4" FullWidth />
+
+                <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth Size="Size.Large" Disabled="_loading" OnClick="VerifyOtpAsync" Style="border-radius:12px; font-weight:700;">
+                    @(_loading ? "Đang kiểm tra OTP..." : "Xác nhận OTP & Hoàn tất")
+                </MudButton>
+
+                <div class="text-center mt-3">
+                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="@(() => Nav.NavigateTo("/login"))">
+                        Bỏ qua, xác thực sau trong Hồ sơ →
+                    </MudButton>
+                </div>
+            }
         </MudPaper>
     </MudItem>
 </MudGrid>
 
 @code {
+    private int _step = 1;
     private string _hoTen = "";
     private string _email = "";
     private string _phone = "";
     private string _password = "";
     private string _confirm = "";
+    private string _channel = "EMAIL";
+    private string _otpInput = "";
+    private string? _devOtp;
     private string? _error;
     private bool _loading;
 
@@ -50,9 +97,9 @@
             _error = "Vui lòng nhập họ tên và email hợp lệ.";
             return;
         }
-        if (_password.Length < 8)
+        if (_password.Length < 8 || !_password.Any(char.IsUpper) || !_password.Any(char.IsLower) || !_password.Any(c => char.IsDigit(c) || !char.IsLetterOrDigit(c)))
         {
-            _error = "Mật khẩu phải có tối thiểu 8 ký tự.";
+            _error = "Mật khẩu tối thiểu 8 ký tự, cần có chữ hoa, chữ thường và số/ký tự đặc biệt.";
             return;
         }
         if (_password != _confirm)
@@ -67,7 +114,51 @@
 
         if (res.Success)
         {
-            Snackbar.Add("Đăng ký thành công! Vui lòng đăng nhập.", Severity.Success);
+            _step = 2;
+            Snackbar.Add("Đã tạo tài khoản! Hãy xác thực qua Gmail hoặc SĐT.", Severity.Success);
+            await SendOtpAsync("EMAIL");
+        }
+        else
+        {
+            _error = res.ErrorMessage;
+        }
+    }
+
+    private async Task SendOtpAsync(string channel)
+    {
+        _error = null;
+        _channel = channel;
+        _loading = true;
+        var target = channel == "SDT" ? _phone.Trim() : _email.Trim();
+        var res = await Api.SendVerificationOtpAsync(target, channel);
+        _loading = false;
+        if (res.Success && res.Data is not null)
+        {
+            _devOtp = res.Data.DevOtp;
+            Snackbar.Add($"Đã gửi mã OTP tới {res.Data.Dich ?? target}.", Severity.Info);
+        }
+        else
+        {
+            _error = res.ErrorMessage;
+        }
+    }
+
+    private async Task VerifyOtpAsync()
+    {
+        _error = null;
+        if (string.IsNullOrWhiteSpace(_otpInput))
+        {
+            _error = "Vui lòng nhập mã OTP 6 số.";
+            return;
+        }
+        _loading = true;
+        var target = _channel == "SDT" ? _phone.Trim() : _email.Trim();
+        var res = await Api.ConfirmVerificationOtpAsync(target, _channel, _otpInput.Trim());
+        _loading = false;
+
+        if (res.Success)
+        {
+            Snackbar.Add("Xác thực tài khoản thành công! Vui lòng đăng nhập.", Severity.Success);
             Nav.NavigateTo("/login");
         }
         else

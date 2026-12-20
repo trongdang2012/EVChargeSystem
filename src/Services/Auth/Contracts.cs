@@ -10,3 +10,5 @@ public record ChangePasswordRequest(string MatKhauCu, string MatKhauMoi);
 public record ResetPasswordRequest(string TenDangNhap, string? MaXacNhan, string? MatKhauMoi);
 public record AssignRoleRequest(int? MaVaiTro, string? VaiTro);
 public record SetAccountStatusRequest(string TrangThai);
+public record SendVerificationOtpRequest(string TenDangNhap, string Kenh); // Kenh: EMAIL | SDT
+public record ConfirmVerificationOtpRequest(string TenDangNhap, string Kenh, string MaOtp);
