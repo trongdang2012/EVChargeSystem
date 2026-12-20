@@ -44,14 +44,14 @@
 
         @if (Sim.IsCharging && Auth.VaiTro == "KHACH_HANG")
         {
-            <MudChip T="string" Color="Color.Success" Size="Size.Small" Class="ml-3 led-pulse" OnClick="@(() => Nav.NavigateTo("/app"))"
+            <MudChip T="string" Color="Color.Success" Size="Size.Small" Class="ml-3 led-pulse d-none d-sm-inline-flex" OnClick="@(() => Nav.NavigateTo("/app"))"
                      Style="cursor:pointer; font-weight:700; background:#00B18F; color:#FFFFFF;">
                 Đang sạc: @Sim.CurrentSoc.ToString("0.0")% (@Sim.InstantPowerKw.ToString("0") kW)
             </MudChip>
         }
         else if (Sim.OcppStatus == "FAULTED" && Auth.IsStaffOrAdmin)
         {
-            <MudChip T="string" Color="Color.Error" Size="Size.Small" Class="ml-3 led-pulse" OnClick="@(() => Nav.NavigateTo("/alerts"))"
+            <MudChip T="string" Color="Color.Error" Size="Size.Small" Class="ml-3 led-pulse d-none d-sm-inline-flex" OnClick="@(() => Nav.NavigateTo("/alerts"))"
                      Style="cursor:pointer; font-weight:700;">
                 CẢNH BÁO TRỤ LỖI
             </MudChip>
@@ -68,11 +68,11 @@
                 </MudBadge>
             </MudTooltip>
 
-            <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="ml-2">
+            <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="ml-1 ml-sm-2">
                 <ActivatorContent>
-                    <MudButton Color="Color.Inherit" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.AccountCircle" Style="text-transform:none;">
+                    <MudButton Color="Color.Inherit" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.AccountCircle" Style="text-transform:none; padding: 4px 8px; min-width: 0;">
                         <div class="d-flex flex-column align-start" style="line-height:1.15;">
-                            <span style="font-weight:700;">@(Auth.HoTen ?? Auth.Email ?? $"Tài khoản #{Auth.MaTaiKhoan}")</span>
+                            <span class="ev-user-name" style="font-weight:700;">@(Auth.HoTen ?? Auth.Email ?? $"Tài khoản #{Auth.MaTaiKhoan}")</span>
                             <span style="font-size:11px; color:#7EE2B8;">@RoleLabel(Auth.VaiTro)</span>
                         </div>
                     </MudButton>
@@ -85,7 +85,7 @@
                 </ChildContent>
             </MudMenu>
             <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Logout"
-                       OnClick="LogoutAsync" Class="ml-2"
+                       OnClick="LogoutAsync" Class="ml-2 d-none d-sm-inline-flex"
                        Style="border-color:rgba(255,255,255,0.45); color:#FFFFFF; border-radius:10px; text-transform:none; white-space:nowrap;">
                 Đăng xuất
             </MudButton>
@@ -103,7 +103,7 @@
     </MudDrawer>
 
     <MudMainContent Style="min-height:100vh; background-color:#F3F6FA; padding-top: var(--mud-appbar-height, 64px);">
-        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-4 pa-md-6">
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-3 pa-sm-4 pa-md-6">
             @Body
         </MudContainer>
     </MudMainContent>

@@ -17,9 +17,16 @@ html, body {
     background-color: var(--ev-bg);
     color: var(--ev-text);
     line-height: 1.5;
+    overflow-x: hidden;
+    max-width: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+}
+
+.mud-main-content, .mud-container {
+    overflow-x: hidden;
+    max-width: 100%;
 }
 
 .mud-typography,
@@ -159,6 +166,56 @@ html, body {
     background: #00E5B4;
     box-shadow: 0 0 10px #00E5B4;
     animation: qrLaser 1.6s ease-in-out infinite;
+}
+
+.ev-qr-scanner-box {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0B1220;
+    border: 1px solid #1E293B;
+}
+
+.ev-qr-scanner-box video {
+    width: 100% !important;
+    height: auto !important;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.ev-user-name {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .ev-card, .vf-hero, .vf-kiosk {
+        padding: 14px !important;
+        border-radius: 14px !important;
+    }
+
+    .vf-stat-pill, .vf-stat-pill-dark {
+        padding: 8px 6px;
+        border-radius: 10px;
+    }
+
+    .ev-user-name {
+        max-width: 96px;
+        font-size: 13px;
+    }
+
+    .mud-table-container {
+        overflow-x: auto !important;
+        max-width: 100% !important;
+    }
+
+    .mud-button-root {
+        max-width: 100%;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

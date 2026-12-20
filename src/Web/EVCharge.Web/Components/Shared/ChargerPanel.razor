@@ -1,5 +1,6 @@
 @inject SimulatorService Sim
 @inject ISnackbar Snackbar
+@inject IJSRuntime JS
 @implements IDisposable
 
 <MudPaper Class="pa-5 vf-kiosk h-100 d-flex flex-column justify-space-between" Elevation="0">
@@ -37,32 +38,22 @@
 
         <!-- MÃ QR ĐỊNH DANH TRỤ SẠC + ĐỒNG HỒ KỸ THUẬT -->
         <MudGrid Spacing="2" Class="mb-3">
-            <MudItem xs="5">
+            <MudItem xs="12" sm="5">
                 <MudPaper Class="pa-2 text-center" Outlined="true" Style="border-radius:14px; background:#FFFFFF;">
-                    <!-- SVG QR Pattern đại diện mã trụ -->
-                    <svg viewBox="0 0 100 100" width="94" height="94" style="display:block; margin:0 auto;">
-                        <rect width="100" height="100" fill="#fff" />
-                        <rect x="6" y="6" width="26" height="26" fill="none" stroke="#0B192C" stroke-width="5" />
-                        <rect x="14" y="14" width="10" height="10" fill="#0E7C61" />
-                        <rect x="68" y="6" width="26" height="26" fill="none" stroke="#0B192C" stroke-width="5" />
-                        <rect x="76" y="14" width="10" height="10" fill="#0E7C61" />
-                        <rect x="6" y="68" width="26" height="26" fill="none" stroke="#0B192C" stroke-width="5" />
-                        <rect x="14" y="76" width="10" height="10" fill="#0E7C61" />
-                        <rect x="40" y="10" width="8" height="8" fill="#0B192C" /><rect x="52" y="18" width="8" height="8" fill="#0B192C" />
-                        <rect x="42" y="38" width="16" height="16" fill="#0E7C61" /><rect x="10" y="42" width="14" height="8" fill="#0B192C" />
-                        <rect x="70" y="44" width="18" height="8" fill="#0B192C" /><rect x="42" y="66" width="10" height="10" fill="#0B192C" />
-                        <rect x="62" y="62" width="12" height="12" fill="#0B192C" /><rect x="80" y="76" width="12" height="14" fill="#0B192C" />
-                        <rect x="42" y="84" width="14" height="8" fill="#0B192C" />
-                    </svg>
-                    <MudText Typo="Typo.caption" Style="font-weight:800; color:#0B192C; font-family:Consolas,monospace;">
+                    <div id="kiosk-charger-qr" style="width:96px; height:96px; margin:0 auto; display:flex; align-items:center; justify-content:center;"></div>
+                    <MudText Typo="Typo.caption" Style="font-weight:800; color:#0B192C; font-family:'JetBrains Mono',Consolas,monospace; display:block; margin-top:6px;">
                         @Sim.SelectedCharger.QrCode
                     </MudText>
                     <div style="font-size:10.5px; color:@(Sim.QrVerified ? "#00B18F" : "#64748B"); font-weight:700;">
                         @(Sim.QrVerified ? "✓ App đã quét QR" : "Quét trên App để sạc")
                     </div>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                               OnClick="DownloadQrAsync" Style="font-size:10.5px; min-height:22px; padding:2px 6px; margin-top:2px;">
+                        Tải ảnh QR
+                    </MudButton>
                 </MudPaper>
             </MudItem>
-            <MudItem xs="7">
+            <MudItem xs="12" sm="7">
                 <div class="d-flex flex-column gap-2">
                     <div class="vf-stat-pill d-flex justify-space-between align-center">
                         <span style="font-size:11.5px; color:#475569;">Công suất ra</span>
@@ -129,8 +120,23 @@
 </MudPaper>
 
 @code {
+    private string? _renderedQr;
+
     protected override void OnInitialized() => Sim.OnUpdated += HandleUpdate;
     private void HandleUpdate() => InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var qr = Sim.SelectedCharger.QrCode;
+        if (_renderedQr != qr)
+        {
+            _renderedQr = qr;
+            await JS.InvokeVoidAsync("evChargeQr.renderQr", "kiosk-charger-qr", qr, 96);
+        }
+    }
+
+    private async Task DownloadQrAsync()
+        => await JS.InvokeVoidAsync("evChargeQr.downloadQr", "kiosk-charger-qr", $"{Sim.SelectedCharger.QrCode}.png");
 
     private async Task PlugAsync()
     {

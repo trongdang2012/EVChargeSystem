@@ -3,7 +3,9 @@
 @inject EvChargeApiClient Api
 @inject SimulatorService Sim
 @inject ISnackbar Snackbar
-@implements IDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@implements IAsyncDisposable
 
 <PageTitle>Sạc xe &amp; Quét QR — EVCharge SOA</PageTitle>
 
@@ -15,48 +17,50 @@
 }
 else
 {
-    <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
-        <div>
-            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Sạc xe &amp; Quét mã QR</MudText>
-            <MudText Typo="Typo.body2" Style="color:#475569;">
-                Kết nối trực tiếp với trụ sạc <b class="ev-mono">@Sim.SelectedCharger.QrCode</b> tại <b>@Sim.SelectedCharger.TenTram</b>
+    <div class="d-flex justify-space-between align-start align-sm-center mb-4 flex-wrap gap-2">
+        <div style="min-width:0; max-width:100%;">
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800; font-size:clamp(1.15rem, 4vw, 1.5rem);">
+                Sạc xe &amp; Quét mã QR
+            </MudText>
+            <MudText Typo="Typo.body2" Style="color:#475569; word-break:break-word;">
+                Trụ đang kết nối: <b class="ev-mono">@Sim.SelectedCharger.QrCode</b> — <b>@Sim.SelectedCharger.TenTram</b>
             </MudText>
         </div>
-        <div class="d-flex gap-2 flex-wrap">
+        <div class="d-flex gap-2 flex-wrap" style="max-width:100%;">
             <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Href="/stations" StartIcon="@Icons.Material.Filled.Map">
-                Tìm trạm &amp; Đặt chỗ
+                Tìm trạm
             </MudButton>
             <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small" Href="/history" StartIcon="@Icons.Material.Filled.ReceiptLong">
-                Lịch sử &amp; Hóa đơn
+                Lịch sử
             </MudButton>
             <MudButton Variant="Variant.Text" Color="Color.Secondary" Size="Size.Small" Href="/kiosk" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew">
-                Mở Cụm Xe/Trụ
+                Cụm Xe/Trụ
             </MudButton>
         </div>
     </div>
 
-    <MudGrid Spacing="4">
+    <MudGrid Spacing="3">
         <!-- CỘT TRÁI: THÔNG TIN XE & PIN THỜI GIAN THỰC -->
         <MudItem xs="12" md="5">
-            <MudPaper Class="pa-5 vf-hero mb-4" Elevation="0">
-                <div class="d-flex justify-space-between align-center mb-3">
-                    <div>
+            <MudPaper Class="pa-4 pa-sm-5 vf-hero mb-3" Elevation="0">
+                <div class="d-flex justify-space-between align-start gap-2 mb-3">
+                    <div style="min-width:0;">
                         <div style="font-size:11px; color:#7EE2B8; font-weight:700; letter-spacing:0.8px;">PHƯƠNG TIỆN ĐANG SẠC</div>
-                        <div style="font-size:18px; font-weight:800;">@Sim.ActiveVehicleLabel</div>
+                        <div style="font-size:clamp(15px, 4vw, 18px); font-weight:800; word-break:break-word;">@Sim.ActiveVehicleLabel</div>
                     </div>
-                    <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.16); color:#fff; font-weight:700;">
+                    <MudChip T="string" Size="Size.Small" Style="background:rgba(255,255,255,0.16); color:#fff; font-weight:700; flex-shrink:0;">
                         @(Sim.IsCharging ? "Đang sạc" : (Sim.CablePlugged ? "Đã cắm dây" : "Chưa cắm dây"))
                     </MudChip>
                 </div>
 
-                <MudPaper Class="pa-4 mb-3" Style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.18); border-radius:16px; color:#fff;" Elevation="0">
-                    <div class="d-flex justify-space-between align-center">
-                        <div>
-                            <div style="font-size:12px; color:#CBD5E1;">Tầm hoạt động ước tính</div>
-                            <div class="ev-mono" style="font-size:20px; font-weight:800; color:#7EE2B8;">~@Sim.EstimatedRangeKm.ToString("0") km</div>
+                <MudPaper Class="pa-3 pa-sm-4 mb-3" Style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.18); border-radius:16px; color:#fff;" Elevation="0">
+                    <div class="d-flex justify-space-between align-center gap-2">
+                        <div style="min-width:0;">
+                            <div style="font-size:12px; color:#CBD5E1;">Tầm hoạt động</div>
+                            <div class="ev-mono" style="font-size:clamp(17px, 4.5vw, 20px); font-weight:800; color:#7EE2B8;">~@Sim.EstimatedRangeKm.ToString("0") km</div>
                         </div>
-                        <div class="text-right">
-                            <div class="ev-mono" style="font-size:32px; font-weight:900; color:#00E5B4; line-height:1;">@Sim.CurrentSoc.ToString("0")%</div>
+                        <div class="text-right" style="flex-shrink:0;">
+                            <div class="ev-mono" style="font-size:clamp(26px, 7vw, 32px); font-weight:900; color:#00E5B4; line-height:1;">@Sim.CurrentSoc.ToString("0")%</div>
                             <div style="font-size:11px; color:#CBD5E1;">Mức pin (SOC)</div>
                         </div>
                     </div>
@@ -67,7 +71,7 @@ else
                 {
                     <MudSelect T="long" Value="_selectedVehicleId" ValueChanged="OnVehicleChanged"
                                Label="Chọn xe của bạn" Variant="Variant.Outlined" Margin="Margin.Dense"
-                               Disabled="Sim.IsCharging" Style="background:#FFFFFF; border-radius:10px;" FullWidth>
+                               Disabled="Sim.IsCharging" Style="background:#FFFFFF; border-radius:10px; min-width:0;" FullWidth>
                         @foreach (var v in _vehicles)
                         {
                             <MudSelectItem T="long" Value="@v.MaPhuongTien">@v.BienSo — @v.HangXe @v.DongXe (@((v.DungLuongPin ?? 75m).ToString("0")) kWh)</MudSelectItem>
@@ -80,67 +84,92 @@ else
                 <MudItem xs="4">
                     <div class="vf-stat-pill text-center">
                         <div style="font-size:11px; color:#475569; font-weight:600;">Công suất</div>
-                        <b class="ev-mono" style="color:#0E7C61; font-size:15px;">@Sim.InstantPowerKw.ToString("0.0") kW</b>
+                        <b class="ev-mono d-block text-truncate" style="color:#0E7C61; font-size:clamp(12px, 3.2vw, 15px);">@Sim.InstantPowerKw.ToString("0.0") kW</b>
                     </div>
                 </MudItem>
                 <MudItem xs="4">
                     <div class="vf-stat-pill text-center">
                         <div style="font-size:11px; color:#475569; font-weight:600;">Đã nạp</div>
-                        <b class="ev-mono" style="color:#0B192C; font-size:15px;">@Sim.EnergyDeliveredKwh.ToString("0.00") kWh</b>
+                        <b class="ev-mono d-block text-truncate" style="color:#0B192C; font-size:clamp(12px, 3.2vw, 15px);">@Sim.EnergyDeliveredKwh.ToString("0.00") kWh</b>
                     </div>
                 </MudItem>
                 <MudItem xs="4">
                     <div class="vf-stat-pill text-center" style="background:#ECFEFF; border-color:#A5F3FC;">
                         <div style="font-size:11px; color:#0E7490; font-weight:600;">Tạm tính</div>
-                        <b class="ev-mono" style="color:#0E7490; font-size:15px;">@Sim.EstimatedCostVnd.ToString("N0")đ</b>
+                        <b class="ev-mono d-block text-truncate" style="color:#0E7490; font-size:clamp(12px, 3.2vw, 15px);">@Sim.EstimatedCostVnd.ToString("N0")đ</b>
                     </div>
                 </MudItem>
             </MudGrid>
         </MudItem>
 
-        <!-- CỘT PHẢI: QUÉT QR, ĐIỀU KHIỂN SẠC & THANH TOÁN HÓA ĐƠN -->
+        <!-- CỘT PHẢI: QUÉT QR CHUẨN CAMERA/ẢNH, ĐIỀU KHIỂN SẠC & THANH TOÁN -->
         <MudItem xs="12" md="7">
-            <MudPaper Class="pa-5 ev-card" Elevation="0">
+            <MudPaper Class="pa-4 pa-sm-5 ev-card" Elevation="0">
                 @if (!string.IsNullOrEmpty(_scanMsg))
                 {
-                    <MudAlert Severity="@(_scanOk ? Severity.Success : Severity.Error)" Dense="true" Class="mb-3" Style="border-radius:12px;">
+                    <MudAlert Severity="@(_scanOk ? Severity.Success : Severity.Error)" Dense="true" Class="mb-3" Style="border-radius:12px; word-break:break-word;">
                         @_scanMsg
                     </MudAlert>
                 }
 
-                <div class="d-flex justify-space-between align-center mb-3">
-                    <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;">Quét mã QR trên trụ sạc</MudText>
+                <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-3">
+                    <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800; font-size:clamp(1.05rem, 3.8vw, 1.25rem);">
+                        Quét mã QR trên trụ sạc
+                    </MudText>
                     <MudChip T="string" Size="Size.Small" Color="@(Sim.CablePlugged ? Color.Success : Color.Default)" Style="font-weight:700;">
                         @(Sim.CablePlugged ? "Dây đã cắm vào xe" : "Chưa cắm dây")
                     </MudChip>
                 </div>
 
-                <div class="d-flex gap-2 align-center flex-wrap mb-3">
-                    <MudTextField @bind-Value="_qrInput" Label="Mã QR trụ (vd: EV-TRU-03)" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                  Style="flex:1; min-width:200px;" />
-                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ScanQr"
-                               StartIcon="@Icons.Material.Filled.QrCodeScanner" Style="border-radius:12px; height:40px; white-space:nowrap; padding:0 18px;">
-                        Quét QR
-                    </MudButton>
-                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@(() => _showCamera = !_showCamera)"
-                               StartIcon="@Icons.Material.Filled.PhotoCamera" Style="border-radius:12px; height:40px; white-space:nowrap;">
-                        Camera
-                    </MudButton>
-                </div>
+                <MudGrid Spacing="2" Class="align-center mb-3">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_qrInput" Label="Mã QR trụ (vd: EV-TRU-03)" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+                    </MudItem>
+                    <MudItem xs="6" sm="3">
+                        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ScanQr" FullWidth
+                                   StartIcon="@Icons.Material.Filled.QrCodeScanner" Style="border-radius:12px; height:40px; white-space:nowrap;">
+                            Xác nhận
+                        </MudButton>
+                    </MudItem>
+                    <MudItem xs="6" sm="3">
+                        <MudButton Variant="@(_showCamera ? Variant.Filled : Variant.Outlined)"
+                                   Color="@(_showCamera ? Color.Error : Color.Primary)"
+                                   OnClick="ToggleCameraAsync" FullWidth
+                                   StartIcon="@(_showCamera ? Icons.Material.Filled.VideocamOff : Icons.Material.Filled.PhotoCamera)"
+                                   Style="border-radius:12px; height:40px; white-space:nowrap;">
+                            @(_showCamera ? "Tắt Cam" : "Camera")
+                        </MudButton>
+                    </MudItem>
+                </MudGrid>
 
+                <!-- KHUNG CAMERA QUÉT QR THẬT -->
                 @if (_showCamera)
                 {
-                    <div class="mb-3 pa-3 text-center" style="position:relative; height:138px; border-radius:14px; background:#0B1220; border:1px solid #1E293B; overflow:hidden;">
-                        <div class="qr-laser-line"></div>
-                        <div style="font-size:11px; color:#94A3B8; margin-top:10px;">Đưa mã QR trên trụ vào khung quét</div>
-                        <div class="ev-mono" style="color:#00E5B4; font-weight:800; font-size:16px; margin:12px 0;">[ @Sim.SelectedCharger.QrCode ]</div>
-                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success"
-                                   OnClick="@(() => { _qrInput = Sim.SelectedCharger.QrCode; ScanQr(); _showCamera = false; })"
-                                   Style="border-radius:10px; font-weight:700;">
-                            Xác nhận quét mã này
-                        </MudButton>
+                    <div class="mb-3 pa-3 text-center" style="border-radius:16px; background:#0B1220; border:1px solid #1E293B;">
+                        <div style="font-size:12px; color:#CBD5E1; margin-bottom:10px;">
+                            Đưa camera hướng vào mã QR trên trụ sạc (<span class="ev-mono" style="color:#00E5B4;">/kiosk</span> hoặc <span class="ev-mono" style="color:#00E5B4;">/charger</span>)
+                        </div>
+                        <div id="ev-qr-reader" class="ev-qr-scanner-box"></div>
+                        @if (!string.IsNullOrEmpty(_cameraError))
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2 text-left" Style="border-radius:10px; font-size:12px;">
+                                @_cameraError
+                            </MudAlert>
+                        }
                     </div>
                 }
+
+                <!-- QUÉT TỪ FILE ẢNH QR THẬT (DỰ PHÒNG KHI MÁY KHÔNG CÓ CAMERA HOẶC CHẠY HTTP LAN) -->
+                <div class="d-flex gap-2 align-center flex-wrap mb-3">
+                    <input id="ev-qr-file-input" type="file" accept="image/*" style="display:none;" @onchange="OnQrFileSelectedAsync" />
+                    <label for="ev-qr-file-input" class="mud-button-root mud-button mud-button-outlined mud-button-outlined-primary mud-button-outlined-size-small mud-ripple"
+                           style="border-radius:10px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; font-size:12.5px; font-weight:600; text-transform:none;">
+                        <span class="material-icons" style="font-size:17px;">image_search</span>
+                        Quét từ ảnh mã QR
+                    </label>
+                    <span style="font-size:11.5px; color:#64748B;">Hỗ trợ giải mã ảnh PNG/JPG chụp từ trụ sạc</span>
+                </div>
+                <div id="ev-qr-file-scratch" style="display:none;"></div>
 
                 <div class="d-flex gap-2 mb-4 flex-wrap align-center">
                     <span style="font-size:12px; color:#475569; font-weight:600;">Chọn nhanh trụ:</span>
@@ -154,7 +183,7 @@ else
 
                 @if (Sim.IsCharging)
                 {
-                    <div class="mb-3 px-3 py-2" style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; font-size:12.5px; color:#0E7C61;">
+                    <div class="mb-3 px-3 py-2" style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; font-size:12.5px; color:#0E7C61; word-break:break-word;">
                         <b>@Sim.ChargingPhase</b> • <span class="ev-mono">@Sim.VoltageV.ToString("0")V / @Sim.CurrentA.ToString("0.0")A</span> • Pin <span class="ev-mono">@Sim.BatteryTempC.ToString("0.0")°C</span>
                     </div>
                 }
@@ -163,7 +192,7 @@ else
                 {
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Size="Size.Large"
                                StartIcon="@Icons.Material.Filled.ElectricBolt" OnClick="StartFromAppAsync"
-                               Style="border-radius:14px; height:50px; font-weight:800; font-size:15px; background:linear-gradient(90deg,#0891B2,#0E7C61);">
+                               Style="border-radius:14px; min-height:50px; height:auto; padding:10px 16px; font-weight:800; font-size:15px; white-space:normal; line-height:1.3; background:linear-gradient(90deg,#0891B2,#0E7C61);">
                         Kích hoạt Sạc ngay
                     </MudButton>
                 }
@@ -171,15 +200,15 @@ else
                 {
                     <MudButton Variant="Variant.Filled" Color="Color.Error" FullWidth Size="Size.Large"
                                StartIcon="@Icons.Material.Filled.StopCircle" OnClick="StopFromAppAsync"
-                               Style="border-radius:14px; height:50px; font-weight:800; font-size:15px;">
+                               Style="border-radius:14px; min-height:50px; height:auto; padding:10px 16px; font-weight:800; font-size:15px; white-space:normal; line-height:1.3;">
                         Dừng sạc &amp; Lập hóa đơn (@Sim.EstimatedCostVnd.ToString("N0") đ)
                     </MudButton>
                 }
 
                 @if (_invoice is not null)
                 {
-                    <MudPaper Class="pa-4 mt-4" Outlined="true" Style="border-radius:14px; border-color:#0E7C61; background:#F0FDF4;">
-                        <div class="d-flex justify-space-between align-center mb-2">
+                    <MudPaper Class="pa-3 pa-sm-4 mt-4" Outlined="true" Style="border-radius:14px; border-color:#0E7C61; background:#F0FDF4;">
+                        <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-2">
                             <span style="font-weight:800; color:#0B192C;">HÓA ĐƠN @_invoice.SoHoaDon</span>
                             <MudChip T="string" Size="Size.Small" Color="@(_invoicePaid ? Color.Success : Color.Warning)" Style="font-weight:700;">
                                 @(_invoicePaid ? "ĐÃ THANH TOÁN" : "CHỜ THANH TOÁN")
@@ -201,7 +230,8 @@ else
                                 </MudSelect>
                             }
                             <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth Class="mt-3" Disabled="_paying"
-                                       StartIcon="@Icons.Material.Filled.QrCode2" OnClick="PayInvoiceNowAsync" Style="border-radius:12px; font-weight:800;">
+                                       StartIcon="@Icons.Material.Filled.QrCode2" OnClick="PayInvoiceNowAsync"
+                                       Style="border-radius:12px; font-weight:800; min-height:44px; height:auto; padding:8px 14px; white-space:normal;">
                                 @(_paying ? "Đang xử lý thanh toán..." : "Thanh toán QR ngay (Payment :5109)")
                             </MudButton>
                         }
@@ -213,12 +243,17 @@ else
 }
 
 @code {
+    private sealed record QrJsResult(bool Ok, string? Error);
+
     private List<VehicleDto> _vehicles = [];
     private long _selectedVehicleId;
     private string _qrInput = "EV-TRU-03";
     private string? _scanMsg;
     private bool _scanOk;
     private bool _showCamera;
+    private string? _cameraError;
+    private DotNetObjectReference<AppDriver>? _dotNetRef;
+
     private InvoiceItemDto? _invoice;
     private List<PaymentMethodDto> _payMethods = [];
     private long _selectedMethodId = 1;
@@ -229,6 +264,20 @@ else
     {
         Sim.OnUpdated += HandleUpdate;
         _qrInput = Sim.SelectedCharger.QrCode;
+        _dotNetRef = DotNetObjectReference.Create(this);
+
+        // Hỗ trợ mở trực tiếp qua deep-link /app?qr=EV-TRU-03
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        if (!string.IsNullOrEmpty(uri.Query))
+        {
+            var qrFromQuery = ExtractQrFromQuery(uri.Query);
+            if (!string.IsNullOrEmpty(qrFromQuery))
+            {
+                _qrInput = qrFromQuery;
+                ScanQr();
+            }
+        }
+
         if (Auth.MaTaiKhoan.HasValue)
         {
             var res = await Api.ListVehiclesAsync(Auth.MaTaiKhoan.Value);
@@ -246,6 +295,84 @@ else
         var v = _vehicles.FirstOrDefault(x => x.MaPhuongTien == id);
         if (v is not null)
             Sim.SelectVehicle($"{v.HangXe} {v.DongXe} ({v.BienSo})", v.DungLuongPin ?? 75m);
+    }
+
+    private async Task ToggleCameraAsync()
+    {
+        if (_showCamera)
+        {
+            await CloseCameraAsync();
+            return;
+        }
+
+        _cameraError = null;
+        _showCamera = true;
+        StateHasChanged();
+        await Task.Yield();
+
+        var res = await JS.InvokeAsync<QrJsResult>("evChargeQr.startCamera", "ev-qr-reader", _dotNetRef);
+        if (!res.Ok)
+        {
+            _cameraError = res.Error ?? "Không thể bật camera.";
+        }
+    }
+
+    private async Task CloseCameraAsync()
+    {
+        _showCamera = false;
+        _cameraError = null;
+        try
+        {
+            await JS.InvokeVoidAsync("evChargeQr.stopCamera");
+        }
+        catch { }
+    }
+
+    private async Task OnQrFileSelectedAsync(ChangeEventArgs _)
+    {
+        var res = await JS.InvokeAsync<QrJsResult>("evChargeQr.scanImageFile", "ev-qr-file-input", "ev-qr-file-scratch", _dotNetRef);
+        if (!res.Ok && !string.IsNullOrEmpty(res.Error))
+        {
+            _scanOk = false;
+            _scanMsg = res.Error;
+            Snackbar.Add(res.Error, Severity.Warning);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnQrDecodedFromJs(string decodedText)
+    {
+        var code = NormalizeQrPayload(decodedText);
+        _qrInput = code;
+        _showCamera = false;
+        _cameraError = null;
+        ScanQr();
+        Snackbar.Add(_scanOk ? $"Đã quét QR trụ {code}!" : (_scanMsg ?? "Mã QR không hợp lệ"), _scanOk ? Severity.Success : Severity.Warning);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string NormalizeQrPayload(string raw)
+    {
+        var trimmed = (raw ?? string.Empty).Trim();
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri))
+        {
+            var fromQuery = ExtractQrFromQuery(uri.Query);
+            if (!string.IsNullOrEmpty(fromQuery))
+                return fromQuery;
+        }
+        return trimmed.ToUpperInvariant();
+    }
+
+    private static string? ExtractQrFromQuery(string query)
+    {
+        var trimmed = query.TrimStart('?');
+        foreach (var part in trimmed.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = part.Split('=', 2);
+            if (kv.Length == 2 && kv[0].Equals("qr", StringComparison.OrdinalIgnoreCase))
+                return Uri.UnescapeDataString(kv[1]).Trim().ToUpperInvariant();
+        }
+        return null;
     }
 
     private void ScanQr()
@@ -321,5 +448,15 @@ else
     }
 
     private void HandleUpdate() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Sim.OnUpdated -= HandleUpdate;
+
+    public async ValueTask DisposeAsync()
+    {
+        Sim.OnUpdated -= HandleUpdate;
+        try
+        {
+            await JS.InvokeVoidAsync("evChargeQr.stopCamera");
+        }
+        catch { }
+        _dotNetRef?.Dispose();
+    }
 }
