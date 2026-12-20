@@ -13,8 +13,9 @@
                     MÔ PHỎNG TRỰC QUAN: TRỤ SẠC ↔ DÂY CÁP ↔ Ô TÔ ĐIỆN
                 </MudText>
             </div>
-            <div style="font-size:12px; color:#94A3B8; margin-top:2px;">
-                💡 Bạn có thể <b>kéo trực tiếp súng sạc</b> từ trụ cắm vào lỗ sạc trên xe (hoặc kéo ngược về trụ để rút dây khi chưa khóa sạc).
+            <div class="d-flex align-center gap-1" style="font-size:12px; color:#CBD5E1; margin-top:3px;">
+                <MudIcon Icon="@Icons.Material.Filled.TouchApp" Size="Size.Small" Style="color:#00E5B4;" />
+                <span>Bạn có thể <b>kéo trực tiếp súng sạc</b> từ trụ cắm vào lỗ sạc trên xe (hoặc kéo ngược về trụ để rút dây khi chưa khóa sạc).</span>
             </div>
         </div>
         <div class="d-flex gap-2 align-center">
@@ -24,8 +25,8 @@
             </MudChip>
             @if (Sim.IsCharging)
             {
-                <MudChip T="string" Size="Size.Small" Class="led-pulse" Style="background:#00B18F; color:#FFFFFF; font-weight:800;">
-                    ⚡ Đang nạp @Sim.InstantPowerKw.ToString("0.0") kW
+                <MudChip T="string" Size="Size.Small" Class="led-pulse" Icon="@Icons.Material.Filled.Bolt" Style="background:#00B18F; color:#FFFFFF; font-weight:800;">
+                    Đang nạp @Sim.InstantPowerKw.ToString("0.0") kW
                 </MudChip>
             }
         </div>
@@ -40,14 +41,14 @@
         var batColor = Sim.CurrentSoc < 20m ? "#FB7185" : (Sim.CurrentSoc >= 80m ? "#00E5B4" : "#38BDF8");
 
         var cableCaption = !Sim.CablePlugged
-            ? "Kéo súng từ trụ → cắm vào lỗ sạc"
-            : (Sim.IsCharging ? "⚡ ĐANG TRUYỀN ĐIỆN" : (Sim.OcppStatus == "FAULTED" ? "⚠ NGẮT SỰ CỐ" : "Đã cắm khít (kéo về trụ để rút)"));
+            ? "Kéo súng từ trụ -> cắm vào lỗ sạc"
+            : (Sim.IsCharging ? "ĐANG TRUYỀN ĐIỆN" : (Sim.OcppStatus == "FAULTED" ? "NGẮT SỰ CỐ" : "Đã cắm khít (kéo về trụ để rút)"));
         var cableCaptionY = Sim.CablePlugged ? "166" : "158";
         var cableCaptionX = Sim.CablePlugged ? "250" : "252";
         var cableCaptionColor = !Sim.CablePlugged ? "#7EE2B8" : statusColor;
 
         var portCaption = Sim.CablePlugged
-            ? (Sim.ConnectorLocked ? "🔒 CHỐT KHÓA" : "")
+            ? (Sim.ConnectorLocked ? "CHỐT ĐÃ KHÓA" : "")
             : "Lỗ sạc (Thả vào đây)";
         var portCaptionY = Sim.CablePlugged ? "84" : "98";
         var portCaptionColor = Sim.CablePlugged ? statusColor : "#94A3B8";

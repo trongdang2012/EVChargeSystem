@@ -4,7 +4,7 @@
 @inject SimulatorService Sim
 @implements IDisposable
 
-<PageTitle>Lịch sử sạc &amp; Giao dịch — EVCharge SOA</PageTitle>
+<PageTitle>Lịch sử sạc &amp; Giao dịch — EVCharge</PageTitle>
 
 @if (!Auth.IsAuthenticated)
 {
@@ -40,12 +40,12 @@ else
             </HeaderContent>
             <RowTemplate>
                 <MudTd>@context.ThoiDiemGhiNhan.ToString("dd/MM/yyyy HH:mm:ss")</MudTd>
-                <MudTd><MudChip T="string" Size="Size.Small" Color="Color.Secondary">@context.LoaiSuKien</MudChip></MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@EvLabels.EventColor(context.LoaiSuKien)">@EvLabels.EventType(context.LoaiSuKien)</MudChip></MudTd>
                 <MudTd>#@context.MaThamChieu</MudTd>
                 <MudTd>Trạm #@context.MaTram @(context.MaTruSac.HasValue ? $"/ Trụ #{context.MaTruSac}" : "")</MudTd>
                 <MudTd>@(context.DienNangKwh.HasValue ? $"{context.DienNangKwh:0.00} kWh" : "-")</MudTd>
                 <MudTd>@(context.SoTien.HasValue ? $"{context.SoTien:N0} đ" : "-")</MudTd>
-                <MudTd><MudChip T="string" Size="Size.Small" Color="Color.Success">@context.TrangThai</MudChip></MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(context.TrangThai)">@EvLabels.Status(context.TrangThai)</MudChip></MudTd>
             </RowTemplate>
             <NoRecordsContent>
                 <MudText Class="pa-4">Chưa có lịch sử hoạt động. Hãy chạy một phiên sạc ở mục <b>Mô phỏng Xe &amp; Trụ sạc</b>!</MudText>

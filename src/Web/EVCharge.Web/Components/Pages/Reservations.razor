@@ -3,7 +3,7 @@
 @inject EvChargeApiClient Api
 @inject ISnackbar Snackbar
 
-<PageTitle>Lịch đặt chỗ của tôi — EVCharge SOA</PageTitle>
+<PageTitle>Lịch đặt chỗ của tôi — EVCharge</PageTitle>
 
 @if (!Auth.IsAuthenticated)
 {
@@ -38,7 +38,7 @@ else
                 <MudTd>@context.ThoiGianBatDau.ToLocalTime().ToString("dd/MM HH:mm")</MudTd>
                 <MudTd>@context.HanCheckIn.ToLocalTime().ToString("dd/MM HH:mm")</MudTd>
                 <MudTd>
-                    <MudChip T="string" Size="Size.Small" Color="@StatusColor(context.TrangThai)">@context.TrangThai</MudChip>
+                    <MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(context.TrangThai)">@EvLabels.Status(context.TrangThai)</MudChip>
                 </MudTd>
                 <MudTd>
                     <div class="d-flex gap-2">

@@ -5,7 +5,7 @@
 @inject ISnackbar Snackbar
 @inject NavigationManager Nav
 
-<PageTitle>Tìm trạm sạc &amp; Đặt chỗ — EVCharge SOA</PageTitle>
+<PageTitle>Tìm trạm sạc &amp; Đặt chỗ — EVCharge</PageTitle>
 
 <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
     <div>
@@ -119,8 +119,8 @@
                 <MudTd><code>@context.MaQr</code></MudTd>
                 <MudTd>@context.CongSuatKw.ToString("0") kW</MudTd>
                 <MudTd>
-                    <MudChip T="string" Size="Size.Small" Color="@(context.TrangThai == "TRONG" ? Color.Success : Color.Warning)">
-                        @context.TrangThai
+                    <MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(context.TrangThai)">
+                        @EvLabels.Status(context.TrangThai)
                     </MudChip>
                 </MudTd>
                 <MudTd>

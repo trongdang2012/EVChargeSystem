@@ -3,7 +3,7 @@
 @inject EvChargeApiClient Api
 @inject ISnackbar Snackbar
 
-<PageTitle>Trạm sạc &amp; Giám sát Thiết bị — EVCharge SOA</PageTitle>
+<PageTitle>Trạm sạc &amp; Giám sát Thiết bị — EVCharge</PageTitle>
 
 @if (!Auth.IsStaffOrAdmin)
 {
@@ -53,7 +53,7 @@ else
             </HeaderContent>
             <RowTemplate>
                 <MudTd><b>@context.TenTru</b> <span style="color:#64748B;">(Trạm #@context.MaTram)</span></MudTd>
-                <MudTd><MudChip T="string" Size="Size.Small" Color="@DeviceColor(context.TrangThai)">@context.TrangThai</MudChip></MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(context.TrangThai)">@EvLabels.Status(context.TrangThai)</MudChip></MudTd>
                 <MudTd>@($"{context.DienApV ?? 0:0}V / {context.DongDienA ?? 0:0.0}A / {context.CongSuatKw ?? 0:0.0}kW")</MudTd>
                 <MudTd>@($"{context.NhietDoC ?? 0:0.0} °C")</MudTd>
                 <MudTd style="color:#E11D48;">@(context.MoTaLoi ?? context.MaLoi ?? "-")</MudTd>
@@ -84,7 +84,7 @@ else
                 <MudTd>@context.DiaChi</MudTd>
                 <MudTd>@context.KhuVuc</MudTd>
                 <MudTd>@context.SoTruTrong / @context.TongSoTru</MudTd>
-                <MudTd><MudChip T="string" Size="Size.Small" Color="Color.Success">@context.TrangThai</MudChip></MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(context.TrangThai)">@EvLabels.Status(context.TrangThai)</MudChip></MudTd>
             </RowTemplate>
         </MudTable>
     </MudPaper>

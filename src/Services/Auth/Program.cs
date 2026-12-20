@@ -1,4 +1,6 @@
+using System.Net;
 using System.Net.Http.Json;
+using System.Net.Mail;
 using EVCharge.Auth;
 using EVCharge.Auth.Data;
 using EVCharge.Auth.Services;
@@ -56,29 +58,63 @@ using (var scope = app.Services.CreateScope())
         );
         """);
 
+    // Bổ sung cột xác thực Email/SĐT và khóa tạm sai mật khẩu trên file .db cũ nếu chưa có
+    var existingCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var conn = db.Database.GetDbConnection();
+    if (conn.State != System.Data.ConnectionState.Open) conn.Open();
+    using (var cmd = conn.CreateCommand())
+    {
+        cmd.CommandText = "PRAGMA table_info(tai_khoan);";
+        using var rdr = cmd.ExecuteReader();
+        while (rdr.Read()) existingCols.Add(rdr.GetString(1));
+    }
+    if (!existingCols.Contains("da_xac_thuc_email"))
+        db.Database.ExecuteSqlRaw("ALTER TABLE tai_khoan ADD COLUMN da_xac_thuc_email INTEGER NOT NULL DEFAULT 0;");
+    if (!existingCols.Contains("da_xac_thuc_sdt"))
+        db.Database.ExecuteSqlRaw("ALTER TABLE tai_khoan ADD COLUMN da_xac_thuc_sdt INTEGER NOT NULL DEFAULT 0;");
+    if (!existingCols.Contains("so_lan_dang_nhap_sai"))
+        db.Database.ExecuteSqlRaw("ALTER TABLE tai_khoan ADD COLUMN so_lan_dang_nhap_sai INTEGER NOT NULL DEFAULT 0;");
+    if (!existingCols.Contains("khoa_den_luc"))
+        db.Database.ExecuteSqlRaw("ALTER TABLE tai_khoan ADD COLUMN khoa_den_luc TEXT NULL;");
+
     if (app.Environment.IsDevelopment())
     {
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<TaiKhoan>>();
         if (!db.TaiKhoans.Any(x => x.MaVaiTro == AuthDbContext.RoleQuanTri))
         {
-            var admin = new TaiKhoan { Email = "admin@evcharge.local", SoDienThoai = "0900000001", MaVaiTro = AuthDbContext.RoleQuanTri };
+            var admin = new TaiKhoan { Email = "admin@evcharge.local", SoDienThoai = "0900000001", MaVaiTro = AuthDbContext.RoleQuanTri, DaXacThucEmail = true, DaXacThucSdt = true };
             admin.MatKhauBam = hasher.HashPassword(admin, "Admin@12345");
             db.TaiKhoans.Add(admin);
         }
         if (!db.TaiKhoans.Any(x => x.MaVaiTro == AuthDbContext.RoleNhanVien))
         {
-            var staff = new TaiKhoan { Email = "staff@evcharge.local", SoDienThoai = "0900000002", MaVaiTro = AuthDbContext.RoleNhanVien };
+            var staff = new TaiKhoan { Email = "staff@evcharge.local", SoDienThoai = "0900000002", MaVaiTro = AuthDbContext.RoleNhanVien, DaXacThucEmail = true, DaXacThucSdt = true };
             staff.MatKhauBam = hasher.HashPassword(staff, "Staff@12345");
             db.TaiKhoans.Add(staff);
         }
         if (!db.TaiKhoans.Any(x => x.Email == "customer@evcharge.local"))
         {
-            var customer = new TaiKhoan { Email = "customer@evcharge.local", SoDienThoai = "0900000003", MaVaiTro = AuthDbContext.RoleKhachHang };
+            var customer = new TaiKhoan { Email = "customer@evcharge.local", SoDienThoai = "0900000003", MaVaiTro = AuthDbContext.RoleKhachHang, DaXacThucEmail = true, DaXacThucSdt = true };
             customer.MatKhauBam = hasher.HashPassword(customer, "Customer@12345");
             db.TaiKhoans.Add(customer);
         }
         db.SaveChanges();
+        // Đảm bảo 3 tài khoản demo có sẵn luôn ở trạng thái đã xác thực
+        db.Database.ExecuteSqlRaw("""
+            UPDATE tai_khoan
+            SET da_xac_thuc_email = 1, da_xac_thuc_sdt = 1
+            WHERE email IN ('admin@evcharge.local', 'staff@evcharge.local', 'customer@evcharge.local');
+            """);
     }
+}
+
+static string? ValidateStrongPassword(string? password)
+{
+    if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+        return "Mật khẩu tối thiểu 8 ký tự";
+    if (!password.Any(char.IsUpper) || !password.Any(char.IsLower) || !password.Any(c => char.IsDigit(c) || !char.IsLetterOrDigit(c)))
+        return "Mật khẩu cần có ít nhất 1 chữ hoa, 1 chữ thường và 1 chữ số hoặc ký tự đặc biệt";
+    return null;
 }
 
 app.UseEvChargeDefaults();
@@ -97,8 +133,8 @@ auth.MapPost("/register", async (
         return Results.Problem(statusCode: 400, title: "Họ tên không được để trống");
     if (string.IsNullOrWhiteSpace(req.Email) || !req.Email.Contains('@'))
         return Results.Problem(statusCode: 400, title: "Email không hợp lệ");
-    if (string.IsNullOrWhiteSpace(req.MatKhau) || req.MatKhau.Length < 8)
-        return Results.Problem(statusCode: 400, title: "Mật khẩu tối thiểu 8 ký tự");
+    if (ValidateStrongPassword(req.MatKhau) is { } pwdErr)
+        return Results.Problem(statusCode: 400, title: pwdErr);
 
     var email = req.Email.Trim().ToLowerInvariant();
     var phone = string.IsNullOrWhiteSpace(req.SoDienThoai) ? null : req.SoDienThoai.Trim();
@@ -153,10 +189,31 @@ auth.MapPost("/login", async (
     var acc = await db.TaiKhoans.Include(x => x.VaiTro)
         .FirstOrDefaultAsync(x => x.Email == key || (raw != "" && x.SoDienThoai == raw));
 
-    if (acc is null || hasher.VerifyHashedPassword(acc, acc.MatKhauBam, req.MatKhau ?? "") == PasswordVerificationResult.Failed)
+    if (acc is null)
         return Results.Problem(statusCode: 401, title: "Sai tên đăng nhập hoặc mật khẩu");
     if (acc.TrangThai == "BI_KHOA")
         return Results.Problem(statusCode: 403, title: "Tài khoản bị khóa", detail: "Tài khoản đã bị khóa, vui lòng liên hệ quản trị viên.");
+    if (acc.KhoaDenLuc.HasValue && acc.KhoaDenLuc.Value > DateTime.UtcNow)
+    {
+        var minsLeft = Math.Max(1, (int)Math.Ceiling((acc.KhoaDenLuc.Value - DateTime.UtcNow).TotalMinutes));
+        return Results.Problem(statusCode: 423, title: "Tài khoản tạm khóa bảo mật", detail: $"Bạn đã nhập sai mật khẩu quá 5 lần. Vui lòng thử lại sau {minsLeft} phút.");
+    }
+
+    if (hasher.VerifyHashedPassword(acc, acc.MatKhauBam, req.MatKhau ?? "") == PasswordVerificationResult.Failed)
+    {
+        acc.SoLanDangNhapSai += 1;
+        if (acc.SoLanDangNhapSai >= 5)
+        {
+            acc.KhoaDenLuc = DateTime.UtcNow.AddMinutes(15);
+            await db.SaveChangesAsync();
+            return Results.Problem(statusCode: 423, title: "Tài khoản tạm khóa 15 phút", detail: "Đã nhập sai mật khẩu 5 lần liên tiếp. Tài khoản tạm khóa 15 phút để bảo vệ an toàn.");
+        }
+        await db.SaveChangesAsync();
+        return Results.Problem(statusCode: 401, title: "Sai tên đăng nhập hoặc mật khẩu", detail: $"Sai mật khẩu ({acc.SoLanDangNhapSai}/5 lần trước khi tạm khóa).");
+    }
+
+    acc.SoLanDangNhapSai = 0;
+    acc.KhoaDenLuc = null;
 
     var role = acc.VaiTro!.TenVaiTro;
     var (access, expires) = tokens.CreateAccessToken(acc.MaTaiKhoan, role);
@@ -246,8 +303,8 @@ auth.MapPut("/password", async (
     var uid = user.GetAccountId();
     if (uid is null) return Results.Unauthorized();
 
-    if (string.IsNullOrWhiteSpace(req.MatKhauMoi) || req.MatKhauMoi.Length < 8)
-        return Results.Problem(statusCode: 400, title: "Mật khẩu mới tối thiểu 8 ký tự");
+    if (ValidateStrongPassword(req.MatKhauMoi) is { } pwdErr)
+        return Results.Problem(statusCode: 400, title: pwdErr);
 
     var acc = await db.TaiKhoans.FirstOrDefaultAsync(x => x.MaTaiKhoan == uid.Value);
     if (acc is null) return Results.NotFound();
@@ -329,8 +386,8 @@ auth.MapPost("/password/reset", async (
     // Bước 2: xác nhận OTP và đặt lại mật khẩu
     if (acc is null)
         return Results.Problem(statusCode: 400, title: "Mã xác nhận không hợp lệ hoặc đã hết hạn");
-    if (string.IsNullOrWhiteSpace(req.MatKhauMoi) || req.MatKhauMoi.Length < 8)
-        return Results.Problem(statusCode: 400, title: "Mật khẩu mới tối thiểu 8 ký tự");
+    if (ValidateStrongPassword(req.MatKhauMoi) is { } pwdErr)
+        return Results.Problem(statusCode: 400, title: pwdErr);
 
     var otpRecord = await db.MaXacNhans
         .Where(x => x.MaTaiKhoan == acc.MaTaiKhoan && x.MucDich == "KHOI_PHUC_MAT_KHAU" && !x.DaSuDung && x.MaOtp == req.MaXacNhan.Trim())
@@ -341,7 +398,7 @@ auth.MapPost("/password/reset", async (
         return Results.Problem(statusCode: 400, title: "Mã xác nhận không hợp lệ hoặc đã hết hạn");
 
     otpRecord.DaSuDung = true;
-    acc.MatKhauBam = hasher.HashPassword(acc, req.MatKhauMoi);
+    acc.MatKhauBam = hasher.HashPassword(acc, req.MatKhauMoi!);
 
     var sessions = await db.PhienDangNhaps.Where(x => x.MaTaiKhoan == acc.MaTaiKhoan && !x.DaThuHoi).ToListAsync();
     foreach (var s in sessions) s.DaThuHoi = true;
@@ -435,5 +492,161 @@ auth.MapGet("/me", (System.Security.Claims.ClaimsPrincipal user) =>
 // Demo phân quyền theo vai trò
 auth.MapGet("/admin-ping", () => Results.Ok(new { ok = true, message = "Chỉ QUAN_TRI vào được" }))
     .RequireAuthorization(p => p.RequireRole(Roles.QuanTri));
+
+// 11. Gửi mã OTP xác thực tài khoản qua Gmail (EMAIL) hoặc Số điện thoại (SDT)
+auth.MapPost("/verify/send", async (
+    SendVerificationOtpRequest req,
+    AuthDbContext db,
+    IConfiguration config,
+    IHttpClientFactory httpFactory,
+    IWebHostEnvironment env,
+    ILoggerFactory loggerFactory) =>
+{
+    var raw = (req.TenDangNhap ?? "").Trim();
+    var key = raw.ToLowerInvariant();
+    var kenh = (req.Kenh ?? "EMAIL").Trim().ToUpperInvariant();
+    if (kenh is not ("EMAIL" or "SDT"))
+        return Results.Problem(statusCode: 400, title: "Kênh xác thực chỉ hỗ trợ EMAIL hoặc SDT");
+
+    var acc = await db.TaiKhoans.FirstOrDefaultAsync(x => x.Email == key || (raw != "" && x.SoDienThoai == raw));
+    if (acc is null)
+        return Results.Problem(statusCode: 404, title: "Không tìm thấy tài khoản cần xác thực");
+
+    if (kenh == "SDT" && string.IsNullOrWhiteSpace(acc.SoDienThoai))
+        return Results.Problem(statusCode: 400, title: "Tài khoản chưa có số điện thoại để gửi OTP");
+
+    var mucDich = kenh == "SDT" ? "XAC_THUC_SDT" : "XAC_THUC_EMAIL";
+    var otp = TokenService.NewOtpCode();
+    db.MaXacNhans.Add(new MaXacNhan
+    {
+        MaOtp = otp,
+        MucDich = mucDich,
+        ThoiHan = DateTime.UtcNow.AddMinutes(10),
+        DaSuDung = false,
+        MaTaiKhoan = acc.MaTaiKhoan
+    });
+    await db.SaveChangesAsync();
+
+    var sentViaSmtp = false;
+    var smtpHost = config["Smtp:Host"];
+    var smtpUser = config["Smtp:User"];
+    var smtpPass = config["Smtp:Pass"];
+    if (kenh == "EMAIL" && !string.IsNullOrWhiteSpace(smtpHost) && !string.IsNullOrWhiteSpace(smtpUser) && !string.IsNullOrWhiteSpace(smtpPass))
+    {
+        try
+        {
+            var port = config.GetValue("Smtp:Port", 587);
+            using var smtp = new SmtpClient(smtpHost, port)
+            {
+                EnableSsl = true,
+                Credentials = new NetworkCredential(smtpUser, smtpPass)
+            };
+            using var mail = new MailMessage(smtpUser, acc.Email)
+            {
+                Subject = "[EVCharge SOA] Mã OTP xác thực tài khoản",
+                Body = $"Mã xác thực tài khoản EVCharge của bạn là: {otp}. Mã có hiệu lực trong 10 phút."
+            };
+            await smtp.SendMailAsync(mail);
+            sentViaSmtp = true;
+        }
+        catch (Exception ex)
+        {
+            loggerFactory.CreateLogger("Auth").LogWarning(ex, "Gửi email SMTP thất bại, chuyển sang thông báo nội bộ");
+        }
+    }
+
+    try
+    {
+        var client = httpFactory.CreateClient("NotificationService");
+        using var msg = new HttpRequestMessage(HttpMethod.Post, "/notifications/events")
+        {
+            Content = JsonContent.Create(new
+            {
+                loaiSuKien = mucDich,
+                maNguoiNhan = acc.MaTaiKhoan,
+                maThamChieu = acc.MaTaiKhoan,
+                thamSo = new Dictionary<string, string>
+                {
+                    ["maOtp"] = otp,
+                    ["kenh"] = kenh == "SDT" ? $"SĐT {acc.SoDienThoai}" : $"Email {acc.Email}"
+                }
+            })
+        };
+        msg.Headers.Add("X-Internal-Key", internalApiKey);
+        await client.SendAsync(msg);
+    }
+    catch { }
+
+    var dich = kenh == "SDT" ? acc.SoDienThoai : acc.Email;
+    return env.IsDevelopment()
+        ? Results.Ok(new { daGuiMa = true, kenh, dich, sentViaSmtp, devOtp = otp })
+        : Results.Ok(new { daGuiMa = true, kenh, dich, sentViaSmtp });
+}).AllowAnonymous();
+
+// 12. Xác nhận mã OTP cho Email/Gmail hoặc Số điện thoại
+auth.MapPost("/verify/confirm", async (ConfirmVerificationOtpRequest req, AuthDbContext db) =>
+{
+    var raw = (req.TenDangNhap ?? "").Trim();
+    var key = raw.ToLowerInvariant();
+    var kenh = (req.Kenh ?? "EMAIL").Trim().ToUpperInvariant();
+    var mucDich = kenh == "SDT" ? "XAC_THUC_SDT" : "XAC_THUC_EMAIL";
+
+    var acc = await db.TaiKhoans.FirstOrDefaultAsync(x => x.Email == key || (raw != "" && x.SoDienThoai == raw));
+    if (acc is null)
+        return Results.Problem(statusCode: 404, title: "Không tìm thấy tài khoản");
+
+    var otpRecord = await db.MaXacNhans
+        .Where(x => x.MaTaiKhoan == acc.MaTaiKhoan && x.MucDich == mucDich && !x.DaSuDung && x.MaOtp == (req.MaOtp ?? "").Trim())
+        .OrderByDescending(x => x.MaXacNhanId)
+        .FirstOrDefaultAsync();
+
+    if (otpRecord is null || otpRecord.ThoiHan <= DateTime.UtcNow)
+        return Results.Problem(statusCode: 400, title: "Mã OTP không đúng hoặc đã hết hạn");
+
+    otpRecord.DaSuDung = true;
+    if (kenh == "SDT") acc.DaXacThucSdt = true;
+    else acc.DaXacThucEmail = true;
+
+    await db.SaveChangesAsync();
+    return Results.Ok(new
+    {
+        xacThucThanhCong = true,
+        daXacThucEmail = acc.DaXacThucEmail,
+        daXacThucSdt = acc.DaXacThucSdt
+    });
+}).AllowAnonymous();
+
+// 13. Trạng thái bảo mật tài khoản (Đã đăng nhập)
+auth.MapGet("/security-status", async (System.Security.Claims.ClaimsPrincipal user, AuthDbContext db) =>
+{
+    var uid = user.GetAccountId();
+    if (uid is null) return Results.Unauthorized();
+    var acc = await db.TaiKhoans.AsNoTracking().FirstOrDefaultAsync(x => x.MaTaiKhoan == uid.Value);
+    if (acc is null) return Results.NotFound();
+
+    var activeSessions = await db.PhienDangNhaps.CountAsync(x => x.MaTaiKhoan == uid.Value && !x.DaThuHoi && x.ThoiHan > DateTime.UtcNow);
+    return Results.Ok(new
+    {
+        maTaiKhoan = acc.MaTaiKhoan,
+        email = acc.Email,
+        soDienThoai = acc.SoDienThoai,
+        daXacThucEmail = acc.DaXacThucEmail,
+        daXacThucSdt = acc.DaXacThucSdt,
+        soPhienDangHoatDong = activeSessions,
+        soLanDangNhapSai = acc.SoLanDangNhapSai,
+        khoaDenLuc = acc.KhoaDenLuc
+    });
+}).RequireAuthorization();
+
+// 14. Thu hồi toàn bộ phiên đăng nhập trên mọi thiết bị
+auth.MapPost("/sessions/revoke-all", async (System.Security.Claims.ClaimsPrincipal user, AuthDbContext db) =>
+{
+    var uid = user.GetAccountId();
+    if (uid is null) return Results.Unauthorized();
+    var sessions = await db.PhienDangNhaps.Where(x => x.MaTaiKhoan == uid.Value && !x.DaThuHoi).ToListAsync();
+    foreach (var s in sessions) s.DaThuHoi = true;
+    await db.SaveChangesAsync();
+    return Results.Ok(new { daThuHoi = sessions.Count });
+}).RequireAuthorization();
 
 app.Run();

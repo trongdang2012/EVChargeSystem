@@ -3,38 +3,28 @@
 @inject EvChargeApiClient Api
 @inject SimulatorService Sim
 
-<PageTitle>Tổng quan — EVCharge SOA</PageTitle>
+<PageTitle>Tổng quan — EVCharge</PageTitle>
 
 @if (Auth.IsStaffOrAdmin)
 {
-    <MudPaper Class="pa-6 mb-5 vf-hero" Elevation="0">
+    <MudPaper Class="pa-5 mb-5 vf-hero" Elevation="0">
         <MudGrid Class="align-center">
             <MudItem xs="12" md="8">
-                <MudChip T="string" Size="Size.Small" Style="background:rgba(251,191,36,0.18); color:#FBBF24; font-weight:700;" Class="mb-2">
-                    CỔNG QUẢN TRỊ &amp; VẬN HÀNH TRẠM SẠC
-                </MudChip>
-                <MudText Typo="Typo.h4" Style="font-weight:800; line-height:1.2;" Class="mb-2">
+                <MudText Typo="Typo.h4" Style="font-weight:800; line-height:1.2;" Class="mb-3">
                     Xin chào, @(Auth.HoTen ?? Auth.Email)
                 </MudText>
-                <MudText Typo="Typo.body1" Style="color:#CBD5E1; max-width:680px;">
-                    Theo dõi tình trạng vận hành hệ thống, xử lý cảnh báo thiết bị sạc theo thời gian thực, quản lý người dùng và thống kê doanh thu toàn mạng lưới.
-                </MudText>
-                <div class="d-flex gap-3 mt-4 flex-wrap">
+                <div class="d-flex gap-3 flex-wrap">
                     <MudButton Variant="Variant.Filled" Size="Size.Large" Href="/alerts" StartIcon="@Icons.Material.Filled.WarningAmber"
-                               Style="background:#E11D48; color:#fff; border-radius:14px; font-weight:700;">
+                               Style="background:#E11D48; color:#fff; border-radius:8px; font-weight:700;">
                         Cảnh báo Thiết bị
                     </MudButton>
                     @if (Auth.IsAdmin)
                     {
                         <MudButton Variant="Variant.Outlined" Size="Size.Large" Href="/admin/reports" StartIcon="@Icons.Material.Filled.BarChart"
-                                   Style="border-color:#00E5B4; color:#00E5B4; border-radius:14px; font-weight:700;">
+                                   Style="border-color:#00E5B4; color:#00E5B4; border-radius:8px; font-weight:700;">
                             Báo cáo Doanh thu
                         </MudButton>
                     }
-                    <MudButton Variant="Variant.Text" Size="Size.Large" Href="/kiosk" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew"
-                               Style="color:#CBD5E1; font-weight:600; text-transform:none;">
-                        Mở Kiosk Trụ &amp; Xe (Tab riêng)
-                    </MudButton>
                 </div>
             </MudItem>
             <MudItem xs="12" md="4">
@@ -112,12 +102,12 @@
         }
     </MudGrid>
 
-    <!-- GIÁM SÁT SỨC KHỎE 11 DỊCH VỤ SOA -->
+    <!-- GIÁM SÁT SỨC KHỎE 11 DỊCH VỤ HỆ THỐNG -->
     <MudPaper Class="pa-5 mt-5 ev-card" Elevation="0">
         <div class="d-flex justify-space-between align-center mb-3 flex-wrap gap-2">
             <div>
                 <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;">
-                    Giám sát sức khỏe 11 Microservices SOA (Gateway :5100)
+                    Giám sát sức khỏe 11 dịch vụ hệ thống (Gateway :5100)
                 </MudText>
                 <MudText Typo="Typo.caption" Style="color:#64748B;">
                     @(_healthMatrix is null ? "Đang kiểm tra trạng thái các dịch vụ..." : $"Đang hoạt động: {_healthMatrix.OnlineCount}/{_healthMatrix.Total} dịch vụ • Kiểm tra lúc {_healthMatrix.CheckedAtUtc.ToLocalTime():HH:mm:ss}")
@@ -136,13 +126,13 @@
                     <MudItem xs="12" sm="6" md="4" lg="3">
                         <MudPaper Class="pa-3" Outlined="true" Style="border-radius:12px; background:#F8FAFC;">
                             <div class="d-flex justify-space-between align-center mb-1">
-                                <span style="font-weight:800; color:#0B192C; font-size:13.5px;">@svc.Key :@svc.Port</span>
+                                <span class="ev-mono" style="font-weight:700; color:#0B192C; font-size:13px;">@svc.Key :@svc.Port</span>
                                 <MudChip T="string" Size="Size.Small" Color="@(svc.Online ? Color.Success : Color.Error)" Style="height:22px; font-weight:700;">
                                     @(svc.Online ? $"Online ({svc.LatencyMs}ms)" : "Offline")
                                 </MudChip>
                             </div>
-                            <div style="font-size:12px; color:#475569;">@svc.Name</div>
-                            <div style="font-size:11px; color:#94A3B8; margin-top:2px;">Phụ trách: <b>@svc.Owner</b></div>
+                            <div style="font-size:12px; color:#334155;">@svc.Name</div>
+                            <div style="font-size:11.5px; color:#475569; margin-top:2px;">Phụ trách: <b>@svc.Owner</b></div>
                         </MudPaper>
                     </MudItem>
                 }
@@ -152,41 +142,25 @@
 }
 else if (Auth.VaiTro == "KHACH_HANG")
 {
-    <MudPaper Class="pa-6 mb-5 vf-hero" Elevation="0">
+    <MudPaper Class="pa-5 mb-5 vf-hero" Elevation="0">
         <MudGrid Class="align-center">
             <MudItem xs="12" md="8">
-                <MudChip T="string" Size="Size.Small" Style="background:rgba(0,229,180,0.18); color:#00E5B4; font-weight:700;" Class="mb-2">
-                    KHÔNG GIAN CHỦ XE ĐIỆN EVCHARGE
-                </MudChip>
-                <MudText Typo="Typo.h4" Style="font-weight:800; line-height:1.2;" Class="mb-2">
+                <MudText Typo="Typo.h4" Style="font-weight:800; line-height:1.2;" Class="mb-3">
                     Xin chào, @(Auth.HoTen ?? Auth.Email)
                 </MudText>
-                <MudText Typo="Typo.body1" Style="color:#CBD5E1; max-width:680px;">
-                    Mở App Chủ xe để quét mã QR trên trụ sạc, theo dõi phần trăm pin theo thời gian thực và quản lý phương tiện của bạn.
-                </MudText>
-                <div class="d-flex gap-3 mt-4 flex-wrap">
-                    <MudButton Variant="Variant.Filled" Size="Size.Large" Href="/app" StartIcon="@Icons.Material.Filled.PhoneIphone"
-                               Style="background:#00B18F; color:#fff; border-radius:14px; font-weight:700;">
-                        Mở App Chủ xe
+                <div class="d-flex gap-3 flex-wrap">
+                    <MudButton Variant="Variant.Filled" Size="Size.Large" Href="/stations" StartIcon="@Icons.Material.Filled.Map"
+                               Style="background:#00B18F; color:#fff; border-radius:8px; font-weight:700;">
+                        Tìm trạm &amp; Đặt chỗ
                     </MudButton>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Large" Href="/vehicles" StartIcon="@Icons.Material.Filled.ElectricCar"
-                               Style="border-color:#00E5B4; color:#00E5B4; border-radius:14px; font-weight:700;">
-                        Xe điện của tôi
-                    </MudButton>
-                    <MudButton Variant="Variant.Text" Size="Size.Large" Href="/kiosk" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew"
-                               Style="color:#CBD5E1; font-weight:600; text-transform:none;">
-                        Mở Kiosk Trụ &amp; Xe (Tab mới)
+                    <MudButton Variant="Variant.Outlined" Size="Size.Large" Href="/app" StartIcon="@Icons.Material.Filled.QrCodeScanner"
+                               Style="border-color:#00E5B4; color:#00E5B4; border-radius:8px; font-weight:700;">
+                        Sạc xe &amp; Quét QR
                     </MudButton>
                 </div>
             </MudItem>
             <MudItem xs="12" md="4">
-                <MudPaper Class="pa-4" Style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:16px; color:#fff;">
-                    <div class="d-flex justify-space-between align-center mb-2">
-                        <span style="font-size:12px; color:#94A3B8; font-weight:700;">TRẠNG THÁI GATEWAY</span>
-                        <MudChip T="string" Size="Size.Small" Color="@(_gatewayUp ? Color.Success : Color.Error)">
-                            @(_gatewayUp ? "Online :5100" : "Offline")
-                        </MudChip>
-                    </div>
+                <MudPaper Class="pa-4" Elevation="0" Style="background:rgba(255,255,255,0.08); border-radius:8px; color:#fff;">
                     <div class="d-flex justify-space-between align-center mb-2">
                         <span style="font-size:12px; color:#94A3B8; font-weight:700;">DÂY SẠC</span>
                         <span style="font-weight:700; color:@(Sim.CablePlugged ? "#00E5B4" : "#CBD5E1");">
@@ -195,7 +169,7 @@ else if (Auth.VaiTro == "KHACH_HANG")
                     </div>
                     <div class="d-flex justify-space-between align-center">
                         <span style="font-size:12px; color:#94A3B8; font-weight:700;">PIN XE HIỆN TẠI</span>
-                        <span style="font-weight:800; font-size:18px; color:#00E5B4;">@Sim.CurrentSoc.ToString("0.0")%</span>
+                        <span class="ev-mono" style="font-weight:800; font-size:18px; color:#00E5B4;">@Sim.CurrentSoc.ToString("0.0")%</span>
                     </div>
                 </MudPaper>
             </MudItem>
@@ -207,14 +181,14 @@ else if (Auth.VaiTro == "KHACH_HANG")
             <MudCard Class="ev-card pa-5 h-100 d-flex flex-column justify-space-between">
                 <div>
                     <MudAvatar Style="background:#E6F7F3; color:#0E7C61;" Size="Size.Large" Class="mb-3">
-                        <MudIcon Icon="@Icons.Material.Filled.PhoneIphone" />
+                        <MudIcon Icon="@Icons.Material.Filled.QrCodeScanner" />
                     </MudAvatar>
-                    <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">App Chủ xe</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:800;" Class="mb-1">Sạc xe &amp; Quét QR</MudText>
                     <MudText Typo="Typo.body2" Style="color:#475569;" Class="mb-4">
-                        Quét mã QR trụ sạc (<code>@Sim.SelectedCharger.QrCode</code>), bật/tắt phiên sạc và theo dõi dòng điện trực tiếp.
+                        Quét mã QR trụ sạc (<code>@Sim.SelectedCharger.QrCode</code>), bật/tắt phiên sạc và thanh toán hóa đơn trực tiếp.
                     </MudText>
                 </div>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Href="/app" Style="border-radius:12px;">Vào App Chủ xe</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth Href="/app" Style="border-radius:12px;">Mở Sạc xe &amp; Quét QR</MudButton>
             </MudCard>
         </MudItem>
         <MudItem xs="12" md="4">
@@ -253,7 +227,7 @@ else
         <MudGrid Class="align-center">
             <MudItem xs="12" md="8">
                 <MudChip T="string" Size="Size.Small" Style="background:rgba(0,229,180,0.18); color:#00E5B4; font-weight:700;" Class="mb-2">
-                    HỆ SINH THÁI TRẠM SẠC XE ĐIỆN SOA (.NET 10)
+                    HỆ SINH THÁI TRẠM SẠC XE ĐIỆN THÔNG MINH (.NET 10)
                 </MudChip>
                 <MudText Typo="Typo.h4" Style="font-weight:800; line-height:1.2;" Class="mb-2">
                     Hệ thống Trạm sạc Xe điện EVCharge

@@ -3,7 +3,7 @@
 @inject EvChargeApiClient Api
 @inject ISnackbar Snackbar
 
-<PageTitle>Quản lý Đơn giá sạc — EVCharge SOA</PageTitle>
+<PageTitle>Quản lý Đơn giá sạc — EVCharge</PageTitle>
 
 @if (!Auth.IsStaffOrAdmin)
 {
@@ -93,7 +93,7 @@ else
                 <MudTd>@context.KhungGio @(!string.IsNullOrEmpty(context.GioBatDau) ? $"({context.GioBatDau}-{context.GioKetThuc})" : "")</MudTd>
                 <MudTd><b style="color:#0E7C61;">@($"{context.DonGiaKwh:N0} đ")</b></MudTd>
                 <MudTd>@($"{context.PhiDichVu:N0} đ")</MudTd>
-                <MudTd><MudChip T="string" Size="Size.Small" Color="@(context.TrangThai == "HIEU_LUC" ? Color.Success : Color.Default)">@context.TrangThai</MudChip></MudTd>
+                <MudTd><MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(context.TrangThai)">@EvLabels.Status(context.TrangThai)</MudChip></MudTd>
             </RowTemplate>
             <NoRecordsContent>
                 <MudText Class="pa-4">Chưa lấy được danh sách đơn giá (hãy đảm bảo dịch vụ Tariff :5107 đang chạy).</MudText>

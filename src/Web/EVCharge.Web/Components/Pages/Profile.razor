@@ -3,7 +3,7 @@
 @inject EvChargeApiClient Api
 @inject ISnackbar Snackbar
 
-<PageTitle>Hồ sơ cá nhân — EVCharge SOA</PageTitle>
+<PageTitle>Hồ sơ cá nhân — EVCharge</PageTitle>
 
 @if (!Auth.IsAuthenticated || !Auth.MaTaiKhoan.HasValue)
 {
@@ -48,6 +48,89 @@ else
             <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="LoadAsync">Tải lại</MudButton>
         </div>
     </MudPaper>
+
+    <!-- BẢO MẬT & XÁC THỰC TÀI KHOẢN -->
+    <MudPaper Class="pa-6 ev-card mt-5" Elevation="1" Style="max-width:720px;">
+        <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+            <div>
+                <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;">Bảo mật &amp; Xác thực tài khoản</MudText>
+                <MudText Typo="Typo.caption" Style="color:#475569;">Xác thực Gmail/Email, Số điện thoại qua OTP và quản lý phiên đăng nhập</MudText>
+            </div>
+            @if (_sec is not null)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Devices">
+                    @_sec.SoPhienDangHoatDong phiên đang hoạt động
+                </MudChip>
+            }
+        </div>
+
+        @if (_sec is not null)
+        {
+            <MudGrid Spacing="2" Class="mb-3">
+                <MudItem xs="12" sm="6">
+                    <MudPaper Class="pa-3" Outlined="true" Style="border-radius:12px;">
+                        <div class="d-flex justify-space-between align-center mb-1">
+                            <b>Email / Gmail</b>
+                            <MudChip T="string" Size="Size.Small" Color="@(_sec.DaXacThucEmail ? Color.Success : Color.Warning)">
+                                @(_sec.DaXacThucEmail ? "Đã xác thực" : "Chưa xác thực")
+                            </MudChip>
+                        </div>
+                        <div style="font-size:12.5px; color:#475569;" class="mb-2">@_sec.Email</div>
+                        @if (!_sec.DaXacThucEmail)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                       OnClick="@(() => SendVerifyAsync("EMAIL"))" Disabled="_otpBusy">
+                                Gửi OTP xác thực Gmail
+                            </MudButton>
+                        }
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudPaper Class="pa-3" Outlined="true" Style="border-radius:12px;">
+                        <div class="d-flex justify-space-between align-center mb-1">
+                            <b>Số điện thoại</b>
+                            <MudChip T="string" Size="Size.Small" Color="@(_sec.DaXacThucSdt ? Color.Success : Color.Warning)">
+                                @(_sec.DaXacThucSdt ? "Đã xác thực" : "Chưa xác thực")
+                            </MudChip>
+                        </div>
+                        <div style="font-size:12.5px; color:#475569;" class="mb-2">@(_sec.SoDienThoai ?? "Chưa cập nhật")</div>
+                        @if (!_sec.DaXacThucSdt && !string.IsNullOrWhiteSpace(_sec.SoDienThoai))
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success"
+                                       OnClick="@(() => SendVerifyAsync("SDT"))" Disabled="_otpBusy">
+                                Gửi OTP xác thực SĐT
+                            </MudButton>
+                        }
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+
+            @if (_verifyChannel is not null)
+            {
+                <MudPaper Class="pa-4 mb-4" Outlined="true" Style="border-radius:12px; background:#ECFEFF; border-color:#A5F3FC;">
+                    @if (!string.IsNullOrEmpty(_devOtp))
+                    {
+                        <div class="mb-2" style="font-size:13px;">Mã OTP kiểm thử (@_verifyChannel): <b class="ev-mono">@_devOtp</b></div>
+                    }
+                    <div class="d-flex gap-2 align-center flex-wrap">
+                        <MudTextField @bind-Value="_otpInput" Label="Nhập mã OTP 6 số" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:200px; background:#fff;" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="ConfirmVerifyAsync" Disabled="_otpBusy">Xác nhận OTP</MudButton>
+                    </div>
+                </MudPaper>
+            }
+
+            <MudDivider Class="my-3" />
+            <div class="d-flex justify-space-between align-center flex-wrap gap-2">
+                <div style="font-size:12.5px; color:#475569;">
+                    Tài khoản được bảo vệ bằng cơ chế tự động <b>khóa 15 phút</b> khi nhập sai mật khẩu 5 lần liên tiếp.
+                </div>
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.Logout" OnClick="RevokeAllAsync">
+                    Đăng xuất khỏi tất cả thiết bị
+                </MudButton>
+            </div>
+        }
+    </MudPaper>
 }
 
 @code {
@@ -58,6 +141,11 @@ else
     private DateTime? _ngaySinhDt;
     private string? _error;
     private bool _loading;
+    private SecurityStatusDto? _sec;
+    private string? _verifyChannel;
+    private string? _devOtp;
+    private string _otpInput = "";
+    private bool _otpBusy;
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
@@ -78,6 +166,58 @@ else
         {
             _hoTen = Auth.HoTen ?? "";
             _email = Auth.Email ?? "";
+        }
+        var secRes = await Api.GetSecurityStatusAsync();
+        if (secRes.Success) _sec = secRes.Data;
+    }
+
+    private async Task SendVerifyAsync(string channel)
+    {
+        if (_sec is null) return;
+        _otpBusy = true;
+        var target = channel == "SDT" ? (_sec.SoDienThoai ?? "") : _sec.Email;
+        var res = await Api.SendVerificationOtpAsync(target, channel);
+        _otpBusy = false;
+        if (res.Success && res.Data is not null)
+        {
+            _verifyChannel = channel;
+            _devOtp = res.Data.DevOtp;
+            Snackbar.Add($"Đã gửi OTP tới {res.Data.Dich ?? target}.", Severity.Info);
+        }
+        else
+        {
+            Snackbar.Add(res.ErrorMessage ?? "Không thể gửi OTP.", Severity.Error);
+        }
+    }
+
+    private async Task ConfirmVerifyAsync()
+    {
+        if (_sec is null || _verifyChannel is null || string.IsNullOrWhiteSpace(_otpInput)) return;
+        _otpBusy = true;
+        var target = _verifyChannel == "SDT" ? (_sec.SoDienThoai ?? "") : _sec.Email;
+        var res = await Api.ConfirmVerificationOtpAsync(target, _verifyChannel, _otpInput.Trim());
+        _otpBusy = false;
+        if (res.Success)
+        {
+            Snackbar.Add("Xác thực thành công!", Severity.Success);
+            _verifyChannel = null;
+            _otpInput = "";
+            _devOtp = null;
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add(res.ErrorMessage ?? "Mã OTP không hợp lệ.", Severity.Error);
+        }
+    }
+
+    private async Task RevokeAllAsync()
+    {
+        var res = await Api.RevokeAllSessionsAsync();
+        if (res.Success)
+        {
+            Snackbar.Add("Đã thu hồi toàn bộ phiên đăng nhập trên các thiết bị khác.", Severity.Success);
+            await LoadAsync();
         }
     }
 

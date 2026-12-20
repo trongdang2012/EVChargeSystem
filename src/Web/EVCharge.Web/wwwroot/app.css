@@ -1,10 +1,32 @@
+:root {
+    --ev-primary: #0891B2;
+    --ev-primary-dark: #0E7490;
+    --ev-accent: #0E7C61;
+    --ev-accent-bright: #00E5B4;
+    --ev-navy: #0B192C;
+    --ev-bg: #F4F8FB;
+    --ev-surface: #FFFFFF;
+    --ev-border: #DCE6F0;
+    --ev-text: #0F172A;
+    --ev-muted: #475569;
+    --ev-danger: #DC2626;
+}
+
 html, body {
     font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    background-color: #F3F6FA;
-    color: #0F172A;
+    background-color: var(--ev-bg);
+    color: var(--ev-text);
+    line-height: 1.5;
+    overflow-x: hidden;
+    max-width: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+}
+
+.mud-main-content, .mud-container {
+    overflow-x: hidden;
+    max-width: 100%;
 }
 
 .mud-typography,
@@ -16,80 +38,103 @@ html, body {
     font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif !important;
 }
 
+.ev-mono, code {
+    font-family: 'JetBrains Mono', Consolas, monospace !important;
+    font-variant-numeric: tabular-nums;
+}
+
+*:focus-visible {
+    outline: 2px solid var(--ev-primary);
+    outline-offset: 2px;
+}
+
 .mud-drawer .mud-nav-link {
-    color: #CBD5E1 !important;
-    border-radius: 12px;
-    margin: 3px 10px;
-    transition: all 0.18s ease;
+    color: #E2E8F0 !important;
+    border-radius: 6px;
+    margin: 2px 8px;
+    transition: background-color 180ms ease, color 180ms ease;
 }
 
 .mud-drawer .mud-nav-link.active {
-    background: linear-gradient(90deg, rgba(0, 177, 143, 0.28) 0%, rgba(20, 108, 83, 0.12) 100%) !important;
+    background: rgba(8, 145, 178, 0.28) !important;
     color: #FFFFFF !important;
     font-weight: 700 !important;
-    border-left: 4px solid #00D4AA;
 }
 
 .mud-drawer .mud-nav-link:hover {
-    background-color: rgba(255, 255, 255, 0.07) !important;
+    background-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 .ev-card {
-    border-radius: 18px !important;
-    border: 1px solid #E2E8F0;
-    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05) !important;
+    border-radius: 8px !important;
+    background: var(--ev-surface) !important;
+    border: none !important;
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.06) !important;
+    transition: box-shadow 200ms ease;
+}
+
+.ev-card:hover {
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
 }
 
 .vf-hero {
-    border-radius: 22px !important;
-    background: linear-gradient(135deg, #0B192C 0%, #103742 52%, #0E6E58 100%) !important;
+    border-radius: 10px !important;
+    background: linear-gradient(135deg, #0B192C 0%, #0E3A4D 54%, #0891B2 100%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 14px 36px rgba(11, 25, 44, 0.22) !important;
+    border: none !important;
+    box-shadow: 0 8px 24px rgba(11, 25, 44, 0.14) !important;
 }
 
 .vf-cockpit {
-    border-radius: 20px !important;
-    background: radial-gradient(circle at top right, #162944 0%, #0B1220 70%) !important;
+    border-radius: 8px !important;
+    background: radial-gradient(circle at top right, #162944 0%, #0B1220 72%) !important;
     color: #F8FAFC !important;
-    border: 1px solid #1E293B;
-    box-shadow: 0 14px 34px rgba(11, 18, 32, 0.35) !important;
+    border: none !important;
+    box-shadow: 0 8px 22px rgba(11, 18, 32, 0.22) !important;
 }
 
 .vf-kiosk {
-    border-radius: 20px !important;
+    border-radius: 8px !important;
     background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%) !important;
-    border: 2px solid #CBD5E1;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08) !important;
+    border: none !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
 }
 
 .vf-phone-shell {
     max-width: 480px;
     margin: 0 auto;
-    border-radius: 28px !important;
-    border: 6px solid #0F172A;
+    border-radius: 12px !important;
+    border: 3px solid #0F172A;
     background: #F8FAFC !important;
     overflow: hidden;
-    box-shadow: 0 22px 48px rgba(15, 23, 42, 0.22) !important;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16) !important;
 }
 
 .vf-stat-pill {
-    border-radius: 14px;
+    border-radius: 8px;
     padding: 12px 14px;
     background: #F1F5F9;
-    border: 1px solid #E2E8F0;
+    border: none;
+    font-variant-numeric: tabular-nums;
 }
 
 .vf-stat-pill-dark {
-    border-radius: 14px;
+    border-radius: 8px;
     padding: 12px 14px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    border: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.mud-chip-clickable, .mud-button-root {
+    cursor: pointer;
+    transition: transform 150ms ease, filter 150ms ease;
 }
 
 @keyframes pulseGlow {
-    0% { opacity: 0.65; }
+    0% { opacity: 0.68; }
     50% { opacity: 1; }
-    100% { opacity: 0.65; }
+    100% { opacity: 0.68; }
 }
 
 @keyframes flowDash {
@@ -119,4 +164,62 @@ html, body {
     background: #00E5B4;
     box-shadow: 0 0 10px #00E5B4;
     animation: qrLaser 1.6s ease-in-out infinite;
+}
+
+.ev-qr-scanner-box {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0B1220;
+    border: 1px solid #1E293B;
+}
+
+.ev-qr-scanner-box video {
+    width: 100% !important;
+    height: auto !important;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.ev-user-name {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .ev-card, .vf-hero, .vf-kiosk {
+        padding: 14px !important;
+        border-radius: 8px !important;
+    }
+
+    .vf-stat-pill, .vf-stat-pill-dark {
+        padding: 8px 6px;
+        border-radius: 6px;
+    }
+
+    .ev-user-name {
+        max-width: 96px;
+        font-size: 13px;
+    }
+
+    .mud-table-container {
+        overflow-x: auto !important;
+        max-width: 100% !important;
+    }
+
+    .mud-button-root {
+        max-width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

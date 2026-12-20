@@ -15,6 +15,10 @@ public class TaiKhoan
     public string? SoDienThoai { get; set; }
     public string MatKhauBam { get; set; } = "";
     public string TrangThai { get; set; } = "HOAT_DONG";   // HOAT_DONG | BI_KHOA
+    public bool DaXacThucEmail { get; set; }
+    public bool DaXacThucSdt { get; set; }
+    public int SoLanDangNhapSai { get; set; }
+    public DateTime? KhoaDenLuc { get; set; }
     public DateTime NgayTao { get; set; } = DateTime.UtcNow;
     public int MaVaiTro { get; set; }
     public VaiTro? VaiTro { get; set; }
