@@ -66,9 +66,10 @@ else
 
                 @if (_vehicles.Count > 0)
                 {
+                    <div style="font-size:12px; color:#CBD5E1; font-weight:600; margin-bottom:6px;">Chọn xe của bạn</div>
                     <MudSelect T="long" Value="_selectedVehicleId" ValueChanged="OnVehicleChanged"
-                               Label="Chọn xe của bạn" Variant="Variant.Outlined" Margin="Margin.Dense"
-                               Disabled="Sim.IsCharging" Style="background:#FFFFFF; border-radius:10px; min-width:0;" FullWidth>
+                               Variant="Variant.Outlined" Margin="Margin.Dense"
+                               Disabled="Sim.IsCharging" Style="background:#FFFFFF; border-radius:8px; min-width:0;" FullWidth>
                         @foreach (var v in _vehicles)
                         {
                             <MudSelectItem T="long" Value="@v.MaPhuongTien">@v.BienSo — @v.HangXe @v.DongXe (@((v.DungLuongPin ?? 75m).ToString("0")) kWh)</MudSelectItem>
