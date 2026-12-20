@@ -122,22 +122,18 @@ else
                 </div>
 
                 <MudGrid Spacing="2" Class="align-center mb-3">
-                    <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_qrInput" Label="Mã QR trụ (vd: EV-TRU-03)" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+                    <MudItem xs="12" sm="7">
+                        <MudTextField @bind-Value="_qrInput" Label="Mã QR trụ (vd: EV-TRU-03)" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                      Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.CheckCircle" AdornmentColor="Color.Primary"
+                                      OnAdornmentClick="ScanQr" OnKeyDown="OnQrKeyDownAsync" FullWidth />
                     </MudItem>
-                    <MudItem xs="6" sm="3">
-                        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ScanQr" FullWidth
-                                   StartIcon="@Icons.Material.Filled.QrCodeScanner" Style="border-radius:12px; height:40px; white-space:nowrap;">
-                            Xác nhận
-                        </MudButton>
-                    </MudItem>
-                    <MudItem xs="6" sm="3">
-                        <MudButton Variant="@(_showCamera ? Variant.Filled : Variant.Outlined)"
-                                   Color="@(_showCamera ? Color.Error : Color.Primary)"
+                    <MudItem xs="12" sm="5">
+                        <MudButton Variant="Variant.Filled"
+                                   Color="@(_showCamera ? Color.Error : Color.Secondary)"
                                    OnClick="ToggleCameraAsync" FullWidth
-                                   StartIcon="@(_showCamera ? Icons.Material.Filled.VideocamOff : Icons.Material.Filled.PhotoCamera)"
-                                   Style="border-radius:12px; height:40px; white-space:nowrap;">
-                            @(_showCamera ? "Tắt Cam" : "Camera")
+                                   StartIcon="@(_showCamera ? Icons.Material.Filled.VideocamOff : Icons.Material.Filled.QrCodeScanner)"
+                                   Style="border-radius:12px; height:40px; white-space:nowrap; font-weight:700;">
+                            @(_showCamera ? "Đóng Camera" : "Quét QR")
                         </MudButton>
                     </MudItem>
                 </MudGrid>
@@ -380,6 +376,13 @@ else
         var (ok, msg) = Sim.VerifyQrFromApp(_qrInput);
         _scanOk = ok;
         _scanMsg = msg;
+    }
+
+    private Task OnQrKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            ScanQr();
+        return Task.CompletedTask;
     }
 
     private async Task StartFromAppAsync()
