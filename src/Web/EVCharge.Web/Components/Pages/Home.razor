@@ -3,7 +3,7 @@
 @inject EvChargeApiClient Api
 @inject SimulatorService Sim
 
-<PageTitle>Tổng quan — EVCharge SOA</PageTitle>
+<PageTitle>Tổng quan — EVCharge</PageTitle>
 
 @if (Auth.IsStaffOrAdmin)
 {
@@ -112,12 +112,12 @@
         }
     </MudGrid>
 
-    <!-- GIÁM SÁT SỨC KHỎE 11 DỊCH VỤ SOA -->
+    <!-- GIÁM SÁT SỨC KHỎE 11 DỊCH VỤ HỆ THỐNG -->
     <MudPaper Class="pa-5 mt-5 ev-card" Elevation="0">
         <div class="d-flex justify-space-between align-center mb-3 flex-wrap gap-2">
             <div>
                 <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;">
-                    Giám sát sức khỏe 11 Microservices SOA (Gateway :5100)
+                    Giám sát sức khỏe 11 dịch vụ hệ thống (Gateway :5100)
                 </MudText>
                 <MudText Typo="Typo.caption" Style="color:#64748B;">
                     @(_healthMatrix is null ? "Đang kiểm tra trạng thái các dịch vụ..." : $"Đang hoạt động: {_healthMatrix.OnlineCount}/{_healthMatrix.Total} dịch vụ • Kiểm tra lúc {_healthMatrix.CheckedAtUtc.ToLocalTime():HH:mm:ss}")
@@ -253,7 +253,7 @@ else
         <MudGrid Class="align-center">
             <MudItem xs="12" md="8">
                 <MudChip T="string" Size="Size.Small" Style="background:rgba(0,229,180,0.18); color:#00E5B4; font-weight:700;" Class="mb-2">
-                    HỆ SINH THÁI TRẠM SẠC XE ĐIỆN SOA (.NET 10)
+                    HỆ SINH THÁI TRẠM SẠC XE ĐIỆN THÔNG MINH (.NET 10)
                 </MudChip>
                 <MudText Typo="Typo.h4" Style="font-weight:800; line-height:1.2;" Class="mb-2">
                     Hệ thống Trạm sạc Xe điện EVCharge

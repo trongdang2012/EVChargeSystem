@@ -4,7 +4,7 @@
 @inject SimulatorService Sim
 @implements IDisposable
 
-<PageTitle>Cụm Trụ sạc &amp; Xe điện (2-in-1) — EVCharge SOA</PageTitle>
+<PageTitle>Cụm Trụ sạc &amp; Xe điện (2-in-1) — EVCharge</PageTitle>
 
 <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
     <div>
@@ -23,7 +23,7 @@
             <MudSelectItem T="int" Value="60">60x (1s = 1 phút)</MudSelectItem>
             <MudSelectItem T="int" Value="120">120x (Rất nhanh)</MudSelectItem>
         </MudSelect>
-        <MudSwitch T="bool" @bind-Value="Sim.FullSoaMode" Color="Color.Primary" Label="Full SOA" />
+        <MudSwitch T="bool" @bind-Value="Sim.FullSoaMode" Color="Color.Primary" Label="Kết nối máy chủ" />
     </div>
 </div>
 
@@ -42,10 +42,10 @@
     </MudItem>
 </MudGrid>
 
-<!-- NHẬT KÝ BẢN TIN OCPP & SOA -->
+<!-- NHẬT KÝ BẢN TIN OCPP & HỆ THỐNG -->
 <MudPaper Class="pa-4 mt-4 ev-card" Elevation="0">
     <MudText Typo="Typo.subtitle1" Color="Color.Secondary" Style="font-weight:800;" Class="mb-2">
-        Nhật ký giao tiếp thời gian thực (Trụ ↔ Xe ↔ App ↔ SOA Services)
+        Nhật ký giao tiếp thời gian thực (Trụ ↔ Xe ↔ App ↔ Hệ thống)
     </MudText>
     <div style="max-height:210px; overflow-y:auto; font-family:Consolas, monospace; font-size:12.5px; background:#0B1220; color:#E2E8F0; border-radius:12px; padding:12px;">
         @if (Sim.Logs.Count == 0)
