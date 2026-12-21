@@ -1,0 +1,97 @@
+@page "/vnpay-return"
+@inject EvChargeApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Kết quả thanh toán VNPay — EVCharge SOA</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="my-6">
+    <MudPaper Class="pa-6 text-center ev-card" Elevation="1" Style="border-radius:18px;">
+        @if (_loading)
+        {
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+            <MudText Typo="Typo.subtitle1" Class="mt-3">Đang xác thực chữ ký HMAC-SHA512 từ VNPay Sandbox...</MudText>
+        }
+        else if (_error is not null)
+        {
+            <MudIcon Icon="@Icons.Material.Filled.Error" Color="Color.Error" Style="font-size:64px;" />
+            <MudText Typo="Typo.h5" Color="Color.Error" Style="font-weight:800;" Class="mt-2">Không xác thực được kết quả VNPay</MudText>
+            <MudText Typo="Typo.body2" Class="mt-2" Style="color:#64748B;">@_error</MudText>
+            <div class="d-flex justify-center gap-2 mt-4">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/app">Quay lại App Chủ xe</MudButton>
+            </div>
+        }
+        else if (_result is not null)
+        {
+            @if (_result.IsSuccess)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Style="font-size:68px;" />
+                <MudText Typo="Typo.h5" Color="Color.Success" Style="font-weight:800;" Class="mt-2">Thanh toán VNPay thành công!</MudText>
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" Style="font-size:68px;" />
+                <MudText Typo="Typo.h5" Color="Color.Error" Style="font-weight:800;" Class="mt-2">Thanh toán VNPay thất bại</MudText>
+            }
+
+            <MudText Typo="Typo.body2" Class="mt-1" Style="color:#64748B;">@_result.Message</MudText>
+
+            @if (_result.GiaoDich is not null)
+            {
+                <MudPaper Class="pa-4 mt-4 text-left" Outlined="true" Style="border-radius:12px; background:#F8FAFC;">
+                    <div style="font-size:13.5px; line-height:1.8;">
+                        <div><b>Số hóa đơn:</b> @_result.GiaoDich.SoHoaDon</div>
+                        <div><b>Mã giao dịch nội bộ:</b> <code>@_result.GiaoDich.MaThamChieuNoiBo</code></div>
+                        <div><b>Mã giao dịch VNPay:</b> <code>@(_result.TransactionId ?? _result.GiaoDich.MaThamChieuCong ?? "Không có")</code></div>
+                        @if (!string.IsNullOrWhiteSpace(_result.GiaoDich.MaNganHang))
+                        {
+                            <div><b>Ngân hàng:</b> @_result.GiaoDich.MaNganHang</div>
+                        }
+                        <div><b>Tổng tiền:</b> <span style="color:#0E7C61; font-weight:800;">@_result.GiaoDich.SoTien.ToString("N0") đ</span></div>
+                        <div><b>Trạng thái:</b> <b>@_result.GiaoDich.TrangThai</b></div>
+                    </div>
+                </MudPaper>
+            }
+
+            <div class="d-flex justify-center gap-2 mt-5 flex-wrap">
+                @if (!_result.IsSuccess)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/app" StartIcon="@Icons.Material.Filled.Replay">Thử thanh toán lại</MudButton>
+                }
+                <MudButton Variant="Variant.Filled" Color="Color.Secondary" Href="/history" StartIcon="@Icons.Material.Filled.ReceiptLong">Xem lịch sử &amp; hóa đơn</MudButton>
+                <MudButton Variant="Variant.Outlined" Href="/app" StartIcon="@Icons.Material.Filled.Home">Về App Chủ xe</MudButton>
+            </div>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private VnPayCallbackResultDto? _result;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var query = Nav.ToAbsoluteUri(Nav.Uri).Query;
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            _loading = false;
+            _error = "Không tìm thấy tham số trả về từ VNPay.";
+            return;
+        }
+
+        var res = await Api.ProcessVnPayCallbackAsync(query);
+        _loading = false;
+        if (res.Success && res.Data is not null)
+        {
+            _result = res.Data;
+        }
+        else if (res.Data is not null)
+        {
+            _result = res.Data;
+        }
+        else
+        {
+            _error = res.ErrorMessage ?? "Lỗi xử lý callback VNPay.";
+        }
+    }
+}

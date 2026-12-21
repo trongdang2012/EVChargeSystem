@@ -82,4 +82,11 @@ else
     }
 
     public void Dispose() => Sim.OnAlertOrCompleted -= HandleRefreshAsync;
+
+    private static Color GetStatusColor(string? status) => (status ?? "").ToUpperInvariant() switch
+    {
+        "THAT_BAI" or "BI_HUY" or "LOI" => Color.Error,
+        "CHO_XU_LY" or "CHUA_THANH_TOAN" => Color.Warning,
+        _ => Color.Success
+    };
 }

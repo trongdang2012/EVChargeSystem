@@ -90,6 +90,12 @@ public class PaymentDbContext(DbContextOptions<PaymentDbContext> options) : DbCo
             e.Property(x => x.SoTien).HasColumnName("so_tien").HasPrecision(12, 0);
             e.Property(x => x.TrangThai).HasColumnName("trang_thai").HasMaxLength(20).IsRequired();
             e.Property(x => x.MaThamChieuCong).HasColumnName("ma_tham_chieu_cong").HasMaxLength(80);
+            e.Property(x => x.NhaCungCapCong).HasColumnName("nha_cung_cap_cong").HasMaxLength(40);
+            e.Property(x => x.MaNganHang).HasColumnName("ma_ngan_hang").HasMaxLength(20);
+            e.Property(x => x.TenNganHang).HasColumnName("ten_ngan_hang").HasMaxLength(100);
+            e.Property(x => x.QrPayload).HasColumnName("qr_payload").HasMaxLength(600);
+            e.Property(x => x.CheckoutUrl).HasColumnName("checkout_url").HasMaxLength(300);
+            e.Property(x => x.HanThanhToan).HasColumnName("han_thanh_toan");
             e.Property(x => x.GhiChu).HasColumnName("ghi_chu").HasMaxLength(255);
             e.Property(x => x.GhiChuKetQua).HasColumnName("ghi_chu_ket_qua").HasMaxLength(255);
             e.Property(x => x.ThoiGianTao).HasColumnName("thoi_gian_tao");

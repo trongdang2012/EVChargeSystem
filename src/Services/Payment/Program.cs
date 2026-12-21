@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using EVCharge.Payment;
 using EVCharge.Payment.Data;
+using EVCharge.Payment.Services;
 using EVCharge.Shared;
 using EVCharge.Shared.Security;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,8 @@ builder.Services.AddHttpClient("NotificationService", c =>
     c.BaseAddress = new Uri(builder.Configuration["Services:NotificationUrl"] ?? "http://localhost:5111");
     c.Timeout = TimeSpan.FromSeconds(5);
 });
+
+builder.Services.AddScoped<IVnPayService, VnPayService>();
 
 var app = builder.Build();
 var internalApiKey = app.Configuration["InternalAuth:ApiKey"] ?? "EVCHARGE_INTERNAL_DEV_KEY";
@@ -78,6 +81,12 @@ static PaymentDto ToPaymentDto(GiaoDichThanhToan x) => new(
     x.SoTien,
     x.TrangThai,
     x.MaThamChieuCong,
+    x.NhaCungCapCong,
+    x.MaNganHang,
+    x.TenNganHang,
+    x.QrPayload,
+    x.CheckoutUrl,
+    x.HanThanhToan,
     x.GhiChu,
     x.GhiChuKetQua,
     x.ThoiGianTao,
@@ -144,7 +153,7 @@ async Task<bool> TryUpdateBillingInvoiceStatusAsync(
 }
 
 async Task<bool> TrySyncReportPaymentAsync(
-    IHttpClientFactory httpFactory, GiaoDichThanhToan tx, ILogger logger)
+    IHttpClientFactory httpFactory, GiaoDichThanhToan tx, bool isSuccess, ILogger logger)
 {
     try
     {
@@ -160,7 +169,7 @@ async Task<bool> TrySyncReportPaymentAsync(
                 khuVuc = tx.KhuVuc,
                 maTruSac = tx.MaTruSac,
                 soTien = tx.SoTien,
-                trangThai = "THANH_CONG",
+                trangThai = isSuccess ? "THANH_CONG" : "THAT_BAI",
                 thoiGian = tx.ThoiGianGiaoDich ?? DateTime.UtcNow
             })
         };
@@ -226,6 +235,30 @@ async Task<bool> TryNotifyPaymentResultAsync(
     }
 }
 
+async Task<(bool BillingOk, bool ReportOk, bool NotifyOk)> SyncSoaAfterOutcomeAsync(
+    GiaoDichThanhToan tx,
+    bool isSuccess,
+    IHttpClientFactory httpFactory,
+    ILogger logger)
+{
+    if (isSuccess)
+    {
+        var billingOk = await TryUpdateBillingInvoiceStatusAsync(
+            httpFactory, tx.MaHoaDon, "DA_THANH_TOAN", tx.MaGiaoDich, tx.ThoiGianGiaoDich, logger);
+        var reportOk = await TrySyncReportPaymentAsync(httpFactory, tx, isSuccess: true, logger);
+        var notifyOk = await TryNotifyPaymentResultAsync(httpFactory, tx, isSuccess: true, logger);
+        return (billingOk, reportOk, notifyOk);
+    }
+    else
+    {
+        var billingOk = await TryUpdateBillingInvoiceStatusAsync(
+            httpFactory, tx.MaHoaDon, "THAT_BAI", tx.MaGiaoDich, null, logger);
+        var reportOk = await TrySyncReportPaymentAsync(httpFactory, tx, isSuccess: false, logger);
+        var notifyOk = await TryNotifyPaymentResultAsync(httpFactory, tx, isSuccess: false, logger);
+        return (billingOk, reportOk, notifyOk);
+    }
+}
+
 async Task<(GiaoDichThanhToan? Tx, IResult? Error)> CreateTransactionInternalAsync(
     CreatePaymentRequest req,
     HttpContext ctx,
@@ -267,7 +300,7 @@ async Task<(GiaoDichThanhToan? Tx, IResult? Error)> CreateTransactionInternalAsy
         MaTruSac = invoice.MaTruSac,
         MaPhuongThuc = method.MaPhuongThuc,
         TenPhuongThuc = method.TenPhuongThuc,
-        SoTien = invoice.TongTien,
+        SoTien = invoice.TongTien, // Khóa cứng theo hóa đơn từ Billing, không nhận từ client
         TrangThai = "CHO_XU_LY",
         GhiChu = req.GhiChu?.Trim(),
         ThoiGianTao = now
@@ -304,16 +337,13 @@ async Task<(object ResultPayload, bool IsSuccess)> ExecuteProcessTransactionAsyn
         tx.ThoiGianGiaoDich = now;
         await db.SaveChangesAsync();
 
-        var syncedBilling = await TryUpdateBillingInvoiceStatusAsync(
-            httpFactory, tx.MaHoaDon, "THAT_BAI", tx.MaGiaoDich, null, logger);
-        var notified = await TryNotifyPaymentResultAsync(httpFactory, tx, isSuccess: false, logger);
-
+        var (billingOk, reportOk, notifyOk) = await SyncSoaAfterOutcomeAsync(tx, isSuccess: false, httpFactory, logger);
         return (new
         {
             giaoDich = ToPaymentDto(tx),
-            daCapNhatHoaDon = syncedBilling,
-            daDongBoBaoCao = false,
-            daGuiThongBao = notified
+            daCapNhatHoaDon = billingOk,
+            daDongBoBaoCao = reportOk,
+            daGuiThongBao = notifyOk
         }, false);
     }
 
@@ -323,24 +353,60 @@ async Task<(object ResultPayload, bool IsSuccess)> ExecuteProcessTransactionAsyn
     tx.ThoiGianGiaoDich = now;
     await db.SaveChangesAsync();
 
-    var billingOk = await TryUpdateBillingInvoiceStatusAsync(
-        httpFactory, tx.MaHoaDon, "DA_THANH_TOAN", tx.MaGiaoDich, now, logger);
-    var reportOk = await TrySyncReportPaymentAsync(httpFactory, tx, logger);
-    var notifyOk = await TryNotifyPaymentResultAsync(httpFactory, tx, isSuccess: true, logger);
-
+    var syncOk = await SyncSoaAfterOutcomeAsync(tx, isSuccess: true, httpFactory, logger);
     return (new
     {
         giaoDich = ToPaymentDto(tx),
-        daCapNhatHoaDon = billingOk,
-        daDongBoBaoCao = reportOk,
-        daGuiThongBao = notifyOk
+        daCapNhatHoaDon = syncOk.BillingOk,
+        daDongBoBaoCao = syncOk.ReportOk,
+        daGuiThongBao = syncOk.NotifyOk
     }, true);
+}
+
+static void EnsurePaymentSchemaUpToDate(PaymentDbContext db)
+{
+    var conn = db.Database.GetDbConnection();
+    conn.Open();
+    try
+    {
+        var existingCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info('giao_dich_thanh_toan');";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                existingCols.Add(reader.GetString(1));
+        }
+
+        (string Name, string SqlType)[] needed =
+        [
+            ("nha_cung_cap_cong", "TEXT"),
+            ("ma_ngan_hang", "TEXT"),
+            ("ten_ngan_hang", "TEXT"),
+            ("qr_payload", "TEXT"),
+            ("checkout_url", "TEXT"),
+            ("han_thanh_toan", "TEXT")
+        ];
+
+        foreach (var (col, sqlType) in needed)
+        {
+            if (existingCols.Contains(col)) continue;
+            using var alter = conn.CreateCommand();
+            alter.CommandText = $"ALTER TABLE giao_dich_thanh_toan ADD COLUMN {col} {sqlType};";
+            alter.ExecuteNonQuery();
+        }
+    }
+    finally
+    {
+        conn.Close();
+    }
 }
 
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<PaymentDbContext>();
     db.Database.EnsureCreated();
+    EnsurePaymentSchemaUpToDate(db);
 }
 
 app.UseEvChargeDefaults();
@@ -470,6 +536,152 @@ payments.MapGet("/methods/{maPhuongThuc:long}", async (long maPhuongThuc, Paymen
         : Results.Ok(ToMethodDto(entity));
 }).RequireAuthorization();
 
+// ================= CỔNG THANH TOÁN VNPAY SANDBOX THẬT (CHUẨN 2.1.0 TỪ WEBMVC) =================
+
+// A. Tạo URL redirect sang cổng VNPay Sandbox (https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html)
+//    Số tiền khóa cứng theo hóa đơn Billing; bỏ trống vnp_BankCode để người dùng tự chọn ngân hàng trên trang VNPay.
+//    POST /payments/vnpay/create-url
+payments.MapPost("/vnpay/create-url", async (
+    HttpContext ctx,
+    CreateVnPayUrlRequest req,
+    PaymentDbContext db,
+    IHttpClientFactory httpFactory,
+    IVnPayService vnPay,
+    IConfiguration config,
+    CancellationToken ct) =>
+{
+    if (!IsInternal(ctx) && ctx.User.Identity?.IsAuthenticated != true)
+        return Results.Unauthorized();
+
+    if (req.MaHoaDon <= 0)
+        return Results.Problem(statusCode: 400, title: "maHoaDon phải lớn hơn 0");
+
+    var tmnCode = config["VnPay:TmnCode"];
+    var hashSecret = config["VnPay:HashSecret"];
+    if (string.IsNullOrWhiteSpace(tmnCode) || string.IsNullOrWhiteSpace(hashSecret))
+        return Results.Problem(statusCode: 500, title: "Chưa cấu hình VnPay:TmnCode / VnPay:HashSecret trong appsettings.json");
+
+    var vnpayMethod = await db.PhuongThucThanhToans.AsNoTracking()
+        .FirstOrDefaultAsync(x => x.MaCode == "VNPAY_QR", ct);
+    if (vnpayMethod is null)
+        return Results.Problem(statusCode: 404, title: "Chưa cấu hình phương thức VNPAY_QR trong hệ thống");
+    if (vnpayMethod.TrangThai != "HOAT_DONG")
+        return Results.Problem(statusCode: 400, title: "Phương thức VNPAY_QR hiện đang ngừng sử dụng");
+
+    var (tx, err) = await CreateTransactionInternalAsync(
+        new CreatePaymentRequest(req.MaHoaDon, vnpayMethod.MaPhuongThuc, req.GhiChu),
+        ctx, db, httpFactory);
+    if (err is not null) return err;
+
+    var returnUrl = string.IsNullOrWhiteSpace(req.ReturnUrl)
+        ? (config["VnPay:DefaultReturnUrl"] ?? "http://localhost:5200/vnpay-return")
+        : req.ReturnUrl.Trim();
+
+    var paymentUrl = vnPay.CreatePaymentUrl(
+        tx!.MaThamChieuNoiBo,
+        $"Thanh toan hoa don {tx.SoHoaDon}",
+        tx.SoTien,
+        ctx,
+        returnUrl);
+
+    tx.NhaCungCapCong = "VNPAY_SANDBOX";
+    tx.CheckoutUrl = paymentUrl;
+    tx.HanThanhToan = DateTime.UtcNow.AddMinutes(15);
+    tx.GhiChuKetQua = "Đã tạo liên kết thanh toán VNPay Sandbox, chờ khách hàng chọn ngân hàng & xác nhận trên cổng VNPay";
+    await db.SaveChangesAsync(ct);
+
+    return Results.Created($"/payments/{tx.MaGiaoDich}", new
+    {
+        giaoDich = ToPaymentDto(tx),
+        paymentUrl,
+        soTienKhoaCung = true
+    });
+}).AllowAnonymous();
+
+// B. Xử lý kết quả trả về từ VNPay Sandbox (kiểm tra chữ ký HMAC-SHA512 vnp_SecureHash)
+//    GET /payments/vnpay/callback?vnp_...
+payments.MapGet("/vnpay/callback", async (
+    HttpContext ctx,
+    PaymentDbContext db,
+    IVnPayService vnPay,
+    IHttpClientFactory httpFactory,
+    ILoggerFactory loggerFactory,
+    CancellationToken ct) =>
+{
+    var cb = vnPay.ProcessCallback(ctx.Request.Query);
+    if (!cb.IsValidSignature)
+    {
+        return Results.Json(new
+        {
+            isValidSignature = false,
+            isSuccess = false,
+            daXuLyTruocDo = false,
+            responseCode = cb.ResponseCode,
+            transactionId = cb.TransactionId,
+            message = cb.Message,
+            giaoDich = (PaymentDto?)null,
+            daCapNhatHoaDon = false,
+            daDongBoBaoCao = false,
+            daGuiThongBao = false
+        }, statusCode: 400);
+    }
+
+    if (string.IsNullOrWhiteSpace(cb.TxnRef))
+        return Results.Problem(statusCode: 400, title: "Thiếu vnp_TxnRef trong dữ liệu trả về từ VNPay");
+
+    var tx = await db.GiaoDichThanhToans.FirstOrDefaultAsync(x => x.MaThamChieuNoiBo == cb.TxnRef, ct);
+    if (tx is null)
+        return Results.Problem(statusCode: 404, title: $"Không tìm thấy giao dịch '{cb.TxnRef}'");
+
+    var expectedAmountTimes100 = (long)decimal.Truncate(tx.SoTien * 100);
+    if (cb.AmountVndTimes100.HasValue && cb.AmountVndTimes100.Value != expectedAmountTimes100)
+        return Results.Problem(statusCode: 400, title: "Số tiền VNPay trả về không khớp với hóa đơn đã khóa cứng");
+
+    // Idempotency: nếu người dùng F5 trang ReturnUrl hoặc callback gọi lại khi đã THANH_CONG thì không cộng trùng
+    if (tx.TrangThai == "THANH_CONG")
+    {
+        return Results.Ok(new
+        {
+            isValidSignature = true,
+            isSuccess = true,
+            daXuLyTruocDo = true,
+            responseCode = cb.ResponseCode,
+            transactionId = tx.MaThamChieuCong ?? cb.TransactionId,
+            message = "Giao dịch đã được thanh toán thành công trước đó.",
+            giaoDich = ToPaymentDto(tx),
+            daCapNhatHoaDon = true,
+            daDongBoBaoCao = true,
+            daGuiThongBao = true
+        });
+    }
+
+    var logger = loggerFactory.CreateLogger("Payment.VnPayCallback");
+    tx.TrangThai = cb.IsSuccess ? "THANH_CONG" : "THAT_BAI";
+    if (!string.IsNullOrWhiteSpace(cb.TransactionId))
+        tx.MaThamChieuCong = cb.TransactionId;
+    if (!string.IsNullOrWhiteSpace(cb.BankCode))
+        tx.MaNganHang = cb.BankCode;
+    tx.GhiChuKetQua = cb.Message;
+    tx.ThoiGianGiaoDich = DateTime.UtcNow;
+    await db.SaveChangesAsync(ct);
+
+    var (billingOk, reportOk, notifyOk) = await SyncSoaAfterOutcomeAsync(tx, cb.IsSuccess, httpFactory, logger);
+
+    return Results.Ok(new
+    {
+        isValidSignature = true,
+        isSuccess = cb.IsSuccess,
+        daXuLyTruocDo = false,
+        responseCode = cb.ResponseCode,
+        transactionId = cb.TransactionId,
+        message = cb.Message,
+        giaoDich = ToPaymentDto(tx),
+        daCapNhatHoaDon = billingOk,
+        daDongBoBaoCao = reportOk,
+        daGuiThongBao = notifyOk
+    });
+}).AllowAnonymous();
+
 // ================= GIAO DỊCH THANH TOÁN =================
 
 // 6. CreatePayment: POST /payments
@@ -574,14 +786,11 @@ payments.MapPatch("/{maGiaoDich:long}/status", async (
     var logger = loggerFactory.CreateLogger("Payment");
     if (status == "THANH_CONG" && prevStatus != "THANH_CONG")
     {
-        await TryUpdateBillingInvoiceStatusAsync(httpFactory, tx.MaHoaDon, "DA_THANH_TOAN", tx.MaGiaoDich, tx.ThoiGianGiaoDich, logger);
-        await TrySyncReportPaymentAsync(httpFactory, tx, logger);
-        await TryNotifyPaymentResultAsync(httpFactory, tx, isSuccess: true, logger);
+        await SyncSoaAfterOutcomeAsync(tx, isSuccess: true, httpFactory, logger);
     }
     else if (status == "THAT_BAI" && prevStatus != "THAT_BAI")
     {
-        await TryUpdateBillingInvoiceStatusAsync(httpFactory, tx.MaHoaDon, "THAT_BAI", tx.MaGiaoDich, null, logger);
-        await TryNotifyPaymentResultAsync(httpFactory, tx, isSuccess: false, logger);
+        await SyncSoaAfterOutcomeAsync(tx, isSuccess: false, httpFactory, logger);
     }
 
     return Results.Ok(ToPaymentDto(tx));

@@ -30,6 +30,12 @@ public class GiaoDichThanhToan
     public decimal SoTien { get; set; }
     public string TrangThai { get; set; } = "CHO_XU_LY"; // CHO_XU_LY | THANH_CONG | THAT_BAI | DA_HOAN_TIEN
     public string? MaThamChieuCong { get; set; }
+    public string? NhaCungCapCong { get; set; }          // VNPAY_SANDBOX | ...
+    public string? MaNganHang { get; set; }              // VCB | TCB | BIDV | VTB | MB | ACB | VPB | TPB
+    public string? TenNganHang { get; set; }
+    public string? QrPayload { get; set; }               // Chuỗi dữ liệu mã QR thanh toán
+    public string? CheckoutUrl { get; set; }             // URL cổng thanh toán ngoài giả lập
+    public DateTime? HanThanhToan { get; set; }
     public string? GhiChu { get; set; }
     public string? GhiChuKetQua { get; set; }
     public DateTime ThoiGianTao { get; set; } = DateTime.UtcNow;

@@ -21,6 +21,12 @@ public record CreatePaymentRequest(
     string? GhiChu
 );
 
+public record CreateVnPayUrlRequest(
+    long MaHoaDon,
+    string? ReturnUrl,
+    string? GhiChu
+);
+
 public record ProcessPaymentRequest(
     string? GiaLapKetQua,   // THANH_CONG (mặc định) | THAT_BAI
     string? MaTheHoacVi,    // Nếu kết thúc bằng "0000" -> mô phỏng thất bại (số dư không đủ)
@@ -83,6 +89,12 @@ public record PaymentDto(
     decimal SoTien,
     string TrangThai,
     string? MaThamChieuCong,
+    string? NhaCungCapCong,
+    string? MaNganHang,
+    string? TenNganHang,
+    string? QrPayload,
+    string? CheckoutUrl,
+    DateTime? HanThanhToan,
     string? GhiChu,
     string? GhiChuKetQua,
     DateTime ThoiGianTao,
