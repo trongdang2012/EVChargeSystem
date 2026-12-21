@@ -173,6 +173,23 @@ window.evRenderStationsMap = (containerId, stations) => {
         attribution: "&copy; OpenStreetMap"
     }).addTo(map);
 
+    // Hiển thị rõ nhãn chủ quyền Việt Nam đối với quần đảo Hoàng Sa & Trường Sa
+    const vnIslands = [
+        { name: "Quần đảo Hoàng Sa", coords: [16.5, 112.0] },
+        { name: "Quần đảo Trường Sa", coords: [9.5, 114.0] }
+    ];
+    for (const island of vnIslands) {
+        L.marker(island.coords, {
+            interactive: false,
+            icon: L.divIcon({
+                className: "ev-vn-island-label",
+                html: `<div style="text-align:center;color:#475569;font-family:Inter,sans-serif;font-weight:700;font-size:11px;line-height:1.25;text-shadow:0 0 3px rgba(255,255,255,0.95),0 0 6px rgba(255,255,255,0.9);white-space:nowrap;">${island.name}</div>`,
+                iconSize: [140, 20],
+                iconAnchor: [70, 10]
+            })
+        }).addTo(map);
+    }
+
     const bounds = [];
     for (const s of valid) {
         const color = s.soTruTrong > 0 ? "#00B18F" : "#E11D48";
