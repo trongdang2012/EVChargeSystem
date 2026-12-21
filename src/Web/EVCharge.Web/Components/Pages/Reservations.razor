@@ -42,7 +42,7 @@ else
                 </MudTd>
                 <MudTd>
                     <div class="d-flex gap-2">
-                        @if (context.TrangThai is "DA_DAT" or "CHO_CHECK_IN")
+                        @if (context.TrangThai is "DA_XAC_NHAN" or "DA_DAT" or "CHO_CHECK_IN")
                         {
                             <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Href="/app">Sạc ngay</MudButton>
                             <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" OnClick="@(() => CancelAsync(context.MaDatCho))">Hủy chỗ</MudButton>

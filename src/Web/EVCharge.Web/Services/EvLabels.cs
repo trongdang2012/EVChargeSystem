@@ -66,6 +66,8 @@ public static class EvLabels
         // Trạng thái đặt chỗ
         "CHO_CHECK_IN" => "Chờ nhận chỗ",
         "DA_CHECK_IN" => "Đã nhận chỗ",
+        "DA_XAC_NHAN" => "Đã xác nhận",
+        "DA_SU_DUNG" => "Đã sử dụng",
         "DA_HUY" => "Đã hủy",
         "HUY" => "Đã hủy",
         "QUA_HAN" => "Quá hạn",
@@ -86,7 +88,7 @@ public static class EvLabels
     public static Color StatusColor(string? code) => (code ?? string.Empty).Trim().ToUpperInvariant() switch
     {
         "TRONG" or "AVAILABLE" or "SAN_SANG" or "HOAT_DONG" or "THANH_CONG" or "HOAN_TAT" or "HOAN_THANH"
-            or "DA_THANH_TOAN" or "HIEU_LUC" or "DA_GUI" or "DA_CHECK_IN" => Color.Success,
+            or "DA_THANH_TOAN" or "HIEU_LUC" or "DA_GUI" or "DA_CHECK_IN" or "DA_XAC_NHAN" or "DA_SU_DUNG" => Color.Success,
         "DANG_SAC" or "CHARGING" or "DA_DAT" or "RESERVED" or "CHO_CHECK_IN" or "CHO_THANH_TOAN"
             or "DANG_XU_LY" or "CHO_GUI" or "BAO_TRI" or "MAINTENANCE" or "TAM_NGUNG" => Color.Warning,
         "LOI" or "FAULTED" or "THAT_BAI" or "LOI_THANH_TOAN" or "BI_KHOA" or "DA_HUY" or "HUY"
