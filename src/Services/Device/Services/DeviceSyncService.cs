@@ -11,6 +11,48 @@ public class DeviceSyncService(
 {
     private readonly string _internalKey = config["InternalAuth:ApiKey"] ?? "EVCHARGE_INTERNAL_DEV_KEY";
 
+    private static readonly StationChargerSummary[] DevChargerFallbacks =
+    [
+        new(3, 12, "Trụ DC 60kW #A1", DeviceStatuses.Trong, "EV-TRU-03", 60m),
+        new(4, 12, "Trụ AC 22kW #A2", DeviceStatuses.Trong, "EV-TRU-04", 22m),
+        new(7, 15, "Trụ Siêu nhanh 120kW #B1", DeviceStatuses.Trong, "EV-TRU-07", 120m),
+        new(8, 16, "Trụ DC 50kW #DN1", DeviceStatuses.Trong, "EV-TRU-08", 50m),
+        new(9, 16, "Trụ AC 11kW #DN2", DeviceStatuses.BaoTri, "EV-TRU-09", 11m)
+    ];
+
+    public async Task<StationChargerSummary?> TryGetStationChargerByIdAsync(long maTruSac)
+    {
+        try
+        {
+            var client = httpFactory.CreateClient("StationService");
+            var info = await client.GetFromJsonAsync<StationChargerSummary>($"/stations/chargers/{maTruSac}");
+            if (info is not null) return info;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Không lấy được thông tin trụ #{Id} từ Station Service (:5103).", maTruSac);
+        }
+
+        return DevChargerFallbacks.FirstOrDefault(x => x.MaTruSac == maTruSac);
+    }
+
+    public async Task<StationChargerSummary?> TryGetStationChargerByQrAsync(string maQr)
+    {
+        var code = maQr.Trim().ToUpperInvariant();
+        try
+        {
+            var client = httpFactory.CreateClient("StationService");
+            var info = await client.GetFromJsonAsync<StationChargerSummary>($"/stations/chargers/by-qr/{Uri.EscapeDataString(code)}");
+            if (info is not null) return info;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Không tra cứu được trụ QR '{Qr}' từ Station Service (:5103).", code);
+        }
+
+        return DevChargerFallbacks.FirstOrDefault(x => string.Equals(x.MaQr, code, StringComparison.OrdinalIgnoreCase));
+    }
+
     public static (string BusinessStatus, string HardwareStatus)? ParseHardwareOrBusinessState(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;

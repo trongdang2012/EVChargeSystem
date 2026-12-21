@@ -34,4 +34,6 @@ public record StationChargerSummary(
     long MaTruSac,
     long MaTram,
     string? TenTru,
-    string? TrangThai);
+    string? TrangThai,
+    string? MaQr = null,
+    decimal? CongSuatKw = null);

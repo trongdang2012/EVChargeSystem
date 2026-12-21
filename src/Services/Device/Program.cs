@@ -47,6 +47,7 @@ static object MapDevice(TrangThaiThietBi d) => new
     tenTru = d.TenTru,
     trangThai = d.TrangThai,
     trangThaiPhanCung = d.TrangThaiPhanCung,
+    maLoi = d.MaLoiHienTai,
     maLoiHienTai = d.MaLoiHienTai,
     moTaLoi = d.MoTaLoi,
     dienApV = d.DienApV,
@@ -56,6 +57,48 @@ static object MapDevice(TrangThaiThietBi d) => new
     lanCuoiNhanTin = d.LanCuoiNhanTin,
     ngayCapNhat = d.NgayCapNhat
 };
+
+static async Task<object> BuildDeviceDetailAsync(TrangThaiThietBi dev, StationChargerSummary? stationInfo, DeviceDbContext db)
+{
+    var logs = await db.NhatKyTrangThais.AsNoTracking()
+        .Where(x => x.MaTruSac == dev.MaTruSac)
+        .OrderByDescending(x => x.ThoiGian)
+        .Take(20)
+        .Select(x => new
+        {
+            maNhatKy = x.MaNhatKy,
+            trangThaiCu = x.TrangThaiCu,
+            trangThaiMoi = x.TrangThaiMoi,
+            nguonCapNhat = x.NguonCapNhat,
+            maLoi = x.MaLoi,
+            ghiChu = x.GhiChu,
+            daPhatCanhBao = x.DaPhatCanhBao,
+            thoiGian = x.ThoiGian
+        })
+        .ToListAsync();
+
+    return new
+    {
+        maTruSac = dev.MaTruSac,
+        maTram = dev.MaTram,
+        tenTru = dev.TenTru,
+        maQr = stationInfo?.MaQr,
+        congSuatKw = stationInfo?.CongSuatKw ?? dev.CongSuatKw,
+        congSuatToiDaKw = stationInfo?.CongSuatKw,
+        trangThai = dev.TrangThai,
+        trangThaiPhanCung = dev.TrangThaiPhanCung,
+        maLoi = dev.MaLoiHienTai,
+        maLoiHienTai = dev.MaLoiHienTai,
+        moTaLoi = dev.MoTaLoi,
+        dienApV = dev.DienApV,
+        dongDienA = dev.DongDienA,
+        nhietDoC = dev.NhietDoC,
+        lanCuoiNhanTin = dev.LanCuoiNhanTin,
+        ngayCapNhat = dev.NgayCapNhat,
+        thietBi = MapDevice(dev),
+        nhatKyGanDay = logs
+    };
+}
 
 using (var scope = app.Services.CreateScope())
 {
@@ -263,35 +306,26 @@ devices.MapGet("/", async (
     });
 }).AllowAnonymous();
 
-// 4. Trạng thái chi tiết & nhật ký gần đây của 1 trụ (Công khai)
-devices.MapGet("/{maTruSac:long}", async (long maTruSac, DeviceDbContext db) =>
+// 4. Trạng thái chi tiết & nhật ký gần đây của 1 trụ (Công khai — tương thích Reservation & Session)
+devices.MapGet("/{maTruSac:long}", async (long maTruSac, DeviceDbContext db, DeviceSyncService sync) =>
 {
     var dev = await db.TrangThaiThietBis.AsNoTracking().FirstOrDefaultAsync(x => x.MaTruSac == maTruSac);
     if (dev is null)
         return Results.Problem(statusCode: 404, title: "Không tìm thấy thiết bị trụ sạc trong hệ thống giám sát");
 
-    var logs = await db.NhatKyTrangThais.AsNoTracking()
-        .Where(x => x.MaTruSac == maTruSac)
-        .OrderByDescending(x => x.ThoiGian)
-        .Take(20)
-        .Select(x => new
-        {
-            maNhatKy = x.MaNhatKy,
-            trangThaiCu = x.TrangThaiCu,
-            trangThaiMoi = x.TrangThaiMoi,
-            nguonCapNhat = x.NguonCapNhat,
-            maLoi = x.MaLoi,
-            ghiChu = x.GhiChu,
-            daPhatCanhBao = x.DaPhatCanhBao,
-            thoiGian = x.ThoiGian
-        })
-        .ToListAsync();
+    var stationInfo = await sync.TryGetStationChargerByIdAsync(maTruSac);
+    return Results.Ok(await BuildDeviceDetailAsync(dev, stationInfo, db));
+}).AllowAnonymous();
 
-    return Results.Ok(new
-    {
-        thietBi = MapDevice(dev),
-        nhatKyGanDay = logs
-    });
+// 4b. Tra cứu trạng thái thiết bị theo mã QR (Công khai — hỗ trợ Session khi quét QR)
+devices.MapGet("/by-qr/{maQr}", async (string maQr, DeviceDbContext db, DeviceSyncService sync) =>
+{
+    var stationInfo = await sync.TryGetStationChargerByQrAsync(maQr);
+    if (stationInfo is null)
+        return Results.Problem(statusCode: 404, title: $"Không tìm thấy trụ sạc với mã QR '{maQr.Trim().ToUpperInvariant()}'");
+
+    var dev = await sync.EnsureDeviceTrackedAsync(db, stationInfo.MaTruSac);
+    return Results.Ok(await BuildDeviceDetailAsync(dev, stationInfo, db));
 }).AllowAnonymous();
 
 // 5. Lịch sử sự cố / nhật ký trạng thái của 1 trụ (NHAN_VIEN / QUAN_TRI / Nội bộ)
