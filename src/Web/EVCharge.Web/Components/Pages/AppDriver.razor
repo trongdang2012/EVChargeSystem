@@ -153,17 +153,6 @@ else
                     </div>
                 }
 
-                <!-- QUÉT TỪ FILE ẢNH QR THẬT (DỰ PHÒNG KHI MÁY KHÔNG CÓ CAMERA HOẶC CHẠY HTTP LAN) -->
-                <div class="d-flex gap-2 align-center flex-wrap mb-3">
-                    <input id="ev-qr-file-input" type="file" accept="image/*" style="display:none;" @onchange="OnQrFileSelectedAsync" />
-                    <label for="ev-qr-file-input" class="mud-button-root mud-button mud-button-outlined mud-button-outlined-primary mud-button-outlined-size-small mud-ripple"
-                           style="border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; font-size:12.5px; font-weight:600; text-transform:none;">
-                        <span class="material-icons" style="font-size:17px;">image_search</span>
-                        Quét từ ảnh QR
-                    </label>
-                </div>
-                <div id="ev-qr-file-scratch" style="display:none;"></div>
-
                 <div class="d-flex gap-2 mb-4 flex-wrap align-center">
                     <span style="font-size:12px; color:#475569; font-weight:600;">Chọn nhanh trụ:</span>
                     @foreach (var ch in Sim.Chargers)
@@ -321,17 +310,6 @@ else
             await JS.InvokeVoidAsync("evChargeQr.stopCamera");
         }
         catch { }
-    }
-
-    private async Task OnQrFileSelectedAsync(ChangeEventArgs _)
-    {
-        var res = await JS.InvokeAsync<QrJsResult>("evChargeQr.scanImageFile", "ev-qr-file-input", "ev-qr-file-scratch", _dotNetRef);
-        if (!res.Ok && !string.IsNullOrEmpty(res.Error))
-        {
-            _scanOk = false;
-            _scanMsg = res.Error;
-            Snackbar.Add(res.Error, Severity.Warning);
-        }
     }
 
     [JSInvokable]
