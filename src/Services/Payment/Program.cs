@@ -288,6 +288,19 @@ async Task<(GiaoDichThanhToan? Tx, IResult? Error)> CreateTransactionInternalAsy
         return (null, Results.Problem(statusCode: 409, title: $"Hóa đơn {invoice.SoHoaDon} đã bị hủy"));
 
     var now = DateTime.UtcNow;
+
+    // Đóng các giao dịch CHO_XU_LY cũ của cùng hóa đơn để tránh tạo nhiều giao dịch treo song song
+    var stalePending = await db.GiaoDichThanhToans
+        .Where(x => x.MaHoaDon == invoice.MaHoaDon && x.TrangThai == "CHO_XU_LY")
+        .ToListAsync();
+    foreach (var oldTx in stalePending)
+    {
+        oldTx.TrangThai = oldTx.HanThanhToan.HasValue && oldTx.HanThanhToan.Value < now ? "HET_HAN" : "DA_HUY";
+        oldTx.GhiChuKetQua ??= oldTx.TrangThai == "HET_HAN"
+            ? "Giao dịch quá hạn thanh toán"
+            : "Đã hủy do khách hàng tạo giao dịch thanh toán mới";
+        oldTx.ThoiGianGiaoDich ??= now;
+    }
     var tx = new GiaoDichThanhToan
     {
         MaThamChieuNoiBo = $"TX-{now:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}",
