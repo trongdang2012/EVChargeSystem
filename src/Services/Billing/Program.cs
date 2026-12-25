@@ -114,6 +114,7 @@ static InvoiceDto ToDto(HoaDon inv) => new(
     inv.MaTruSac,
     inv.DienNangKwh,
     inv.SoPhutSac,
+    inv.SoPhutChiemTruQuaHan,
     inv.TongTien,
     inv.TrangThaiThanhToan,
     inv.MaGiaoDichCuoi,
@@ -149,6 +150,7 @@ async Task<(HoaDon? Invoice, bool Created, IResult? ErrorResult)> CreateOrGetInv
     int? soPhutSac,
     DateTime? thoiGianBatDau,
     DateTime? thoiGianKetThuc,
+    int? soPhutChiemTruQuaHan,
     bool idempotentIfExists,
     HttpContext ctx,
     BillingDbContext db,
@@ -164,9 +166,22 @@ async Task<(HoaDon? Invoice, bool Created, IResult? ErrorResult)> CreateOrGetInv
         if (!CanAccessAccount(ctx, existing.MaTaiKhoan))
             return (null, false, Results.Problem(statusCode: 403, title: "Không đủ quyền thao tác hóa đơn của tài khoản khác"));
 
-        return idempotentIfExists
-            ? (existing, false, null)
-            : (null, false, Results.Problem(statusCode: 409, title: $"Phiên sạc #{maPhienSac} đã có hóa đơn ({existing.SoHoaDon})"));
+        if (idempotentIfExists)
+        {
+            var newIdle = Math.Max(0, soPhutChiemTruQuaHan ?? 0);
+            if (existing.TrangThaiThanhToan != "DA_THANH_TOAN" && newIdle > existing.SoPhutChiemTruQuaHan && existing.BanGhiTinhPhi is not null)
+            {
+                existing.SoPhutChiemTruQuaHan = newIdle;
+                existing.BanGhiTinhPhi.SoPhutChiemTruQuaHan = newIdle;
+                existing.BanGhiTinhPhi.TienThoiGian = Math.Round(newIdle * existing.BanGhiTinhPhi.PhiThoiGianMoiPhut, 0);
+                existing.BanGhiTinhPhi.TongChiPhi = existing.BanGhiTinhPhi.TienDien + existing.BanGhiTinhPhi.TienThoiGian + existing.BanGhiTinhPhi.PhiDichVu;
+                existing.TongTien = existing.BanGhiTinhPhi.TongChiPhi;
+                await db.SaveChangesAsync();
+            }
+            return (existing, false, null);
+        }
+
+        return (null, false, Results.Problem(statusCode: 409, title: $"Phiên sạc #{maPhienSac} đã có hóa đơn ({existing.SoHoaDon})"));
     }
 
     long resolvedAccount = maTaiKhoan ?? 0;
@@ -219,8 +234,9 @@ async Task<(HoaDon? Invoice, bool Created, IResult? ErrorResult)> CreateOrGetInv
         return (null, false, Results.Problem(statusCode: tariffCode, title: tariffErr));
 
     var kwh = Math.Round(resolvedEnergy.Value, 3);
+    var idleMinutes = Math.Max(0, soPhutChiemTruQuaHan ?? 0);
     var tienDien = Math.Round(kwh * tariff.DonGiaKwh, 0);
-    var tienThoiGian = Math.Round(minutes * tariff.PhiThoiGianMoiPhut, 0);
+    var tienThoiGian = Math.Round(idleMinutes * tariff.PhiThoiGianMoiPhut, 0);
     var phiDichVu = Math.Round(tariff.PhiDichVu, 0);
     var tongTien = tienDien + tienThoiGian + phiDichVu;
 
@@ -235,6 +251,7 @@ async Task<(HoaDon? Invoice, bool Created, IResult? ErrorResult)> CreateOrGetInv
         CongSuatKw = resolvedPower,
         DienNangKwh = kwh,
         SoPhutSac = minutes,
+        SoPhutChiemTruQuaHan = idleMinutes,
         ThoiGianBatDau = startTimeUtc,
         ThoiGianKetThuc = endTimeUtc,
         MaDonGia = tariff.MaDonGia,
@@ -263,6 +280,7 @@ async Task<(HoaDon? Invoice, bool Created, IResult? ErrorResult)> CreateOrGetInv
         MaTruSac = resolvedDevice,
         DienNangKwh = kwh,
         SoPhutSac = minutes,
+        SoPhutChiemTruQuaHan = idleMinutes,
         TongTien = tongTien,
         TrangThaiThanhToan = "CHUA_THANH_TOAN",
         ThoiGianTao = now,
@@ -277,10 +295,40 @@ async Task<(HoaDon? Invoice, bool Created, IResult? ErrorResult)> CreateOrGetInv
     return (invoice, true, null);
 }
 
+static void EnsureBillingSchemaUpToDate(BillingDbContext db)
+{
+    var conn = db.Database.GetDbConnection();
+    conn.Open();
+    try
+    {
+        foreach (var table in new[] { "ban_ghi_tinh_phi", "hoa_don" })
+        {
+            var cols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = $"PRAGMA table_info('{table}');";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read()) cols.Add(reader.GetString(1));
+            }
+            if (!cols.Contains("so_phut_chiem_tru_qua_han"))
+            {
+                using var alter = conn.CreateCommand();
+                alter.CommandText = $"ALTER TABLE {table} ADD COLUMN so_phut_chiem_tru_qua_han INTEGER NOT NULL DEFAULT 0;";
+                alter.ExecuteNonQuery();
+            }
+        }
+    }
+    finally
+    {
+        conn.Close();
+    }
+}
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<BillingDbContext>();
     db.Database.EnsureCreated();
+    EnsureBillingSchemaUpToDate(db);
 }
 
 app.UseEvChargeDefaults();
@@ -334,8 +382,9 @@ billing.MapPost("/calculate", async (
 
     var kwh = Math.Round(dienNangKwh.Value, 3);
     var minutes = ComputeMinutes(soPhut, batDau?.ToUniversalTime(), ketThuc?.ToUniversalTime());
+    var idleMinutes = Math.Max(0, req.SoPhutChiemTruQuaHan ?? 0);
     var tienDien = Math.Round(kwh * tariff.DonGiaKwh, 0);
-    var tienThoiGian = Math.Round(minutes * tariff.PhiThoiGianMoiPhut, 0);
+    var tienThoiGian = Math.Round(idleMinutes * tariff.PhiThoiGianMoiPhut, 0);
     var phiDichVu = Math.Round(tariff.PhiDichVu, 0);
     var tongChiPhi = tienDien + tienThoiGian + phiDichVu;
 
@@ -345,6 +394,7 @@ billing.MapPost("/calculate", async (
         maTram,
         dienNangKwh = kwh,
         soPhutSac = minutes,
+        soPhutChiemTruQuaHan = idleMinutes,
         maDonGia = tariff.MaDonGia,
         tenDonGia = tariff.TenDonGia,
         loaiTru = tariff.LoaiTruThucTe,
@@ -380,6 +430,7 @@ billing.MapPost("/invoices", async (
         req.SoPhutSac,
         req.ThoiGianBatDau,
         req.ThoiGianKetThuc,
+        req.SoPhutChiemTruQuaHan,
         idempotentIfExists: false,
         ctx,
         db,
@@ -413,6 +464,7 @@ billing.MapPost("/sessions/{maPhienSac:long}/finalize", async (
         req?.SoPhutSac,
         req?.ThoiGianBatDau,
         req?.ThoiGianKetThuc,
+        req?.SoPhutChiemTruQuaHan,
         idempotentIfExists: true,
         ctx,
         db,
@@ -550,6 +602,40 @@ billing.MapPatch("/invoices/{maHoaDon:long}/payment-status", async (
 
     await db.SaveChangesAsync();
     return Results.Ok(ToDto(invoice));
+}).AllowAnonymous();
+
+// 8. CheckAccountDebt: GET /billing/accounts/{maTaiKhoan}/debt (Kiểm tra công nợ hóa đơn chưa thanh toán)
+billing.MapGet("/accounts/{maTaiKhoan:long}/debt", async (
+    HttpContext ctx,
+    long maTaiKhoan,
+    BillingDbContext db) =>
+{
+    if (!CanAccessAccount(ctx, maTaiKhoan))
+        return Results.Problem(statusCode: 403, title: "Không có quyền kiểm tra công nợ tài khoản khác");
+
+    var unpaid = await db.HoaDons.AsNoTracking()
+        .Where(x => x.MaTaiKhoan == maTaiKhoan &&
+                    (x.TrangThaiThanhToan == "CHUA_THANH_TOAN" || x.TrangThaiThanhToan == "THAT_BAI"))
+        .OrderByDescending(x => x.ThoiGianTao)
+        .Select(x => new
+        {
+            maHoaDon = x.MaHoaDon,
+            soHoaDon = x.SoHoaDon,
+            maPhienSac = x.MaPhienSac,
+            tongTien = x.TongTien,
+            trangThaiThanhToan = x.TrangThaiThanhToan,
+            thoiGianTao = x.ThoiGianTao
+        })
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        maTaiKhoan,
+        coNoQuaHan = unpaid.Count > 0,
+        soHoaDonNo = unpaid.Count,
+        tongTienNo = unpaid.Sum(x => x.tongTien),
+        hoaDonNos = unpaid
+    });
 }).AllowAnonymous();
 
 app.Run();

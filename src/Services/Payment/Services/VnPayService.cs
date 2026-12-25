@@ -115,10 +115,26 @@ public sealed class VnPayService(IConfiguration configuration) : IVnPayService
             ? "Thanh toán VNPay thành công!"
             : (!result.IsValidSignature
                 ? "Chữ ký VNPay không hợp lệ."
-                : $"Thanh toán VNPay thất bại (Mã lỗi: {result.ResponseCode}).");
+                : MapVnPayErrorMessage(result.ResponseCode));
 
         return result;
     }
+
+    private static string MapVnPayErrorMessage(string? code) => code switch
+    {
+        "07" => "Trừ tiền thành công nhưng giao dịch bị nghi ngờ gian lận (Mã 07).",
+        "09" => "Thẻ/Tài khoản chưa đăng ký dịch vụ InternetBanking tại ngân hàng (Mã 09).",
+        "10" => "Xác thực thông tin thẻ/tài khoản không đúng quá 3 lần (Mã 10).",
+        "11" => "Đã hết hạn chờ thanh toán (15 phút). Vui lòng tạo giao dịch mới (Mã 11).",
+        "12" => "Thẻ/Tài khoản của khách hàng đang bị khóa (Mã 12).",
+        "13" => "Nhập sai mật khẩu xác thực giao dịch (OTP) (Mã 13).",
+        "24" => "Khách hàng đã hủy giao dịch thanh toán trên cổng VNPay (Mã 24).",
+        "51" => "Tài khoản không đủ số dư để thực hiện giao dịch (Mã 51).",
+        "65" => "Tài khoản đã vượt quá hạn mức giao dịch trong ngày (Mã 65).",
+        "75" => "Ngân hàng thanh toán đang bảo trì, vui lòng chọn ngân hàng khác (Mã 75).",
+        "79" => "Nhập sai mật khẩu thanh toán quá số lần quy định (Mã 79).",
+        _ => $"Thanh toán VNPay thất bại (Mã lỗi: {code ?? "99"}). Vui lòng thử lại."
+    };
 
     private static string GetIpAddress(HttpContext context)
     {

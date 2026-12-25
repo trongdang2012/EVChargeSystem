@@ -178,13 +178,30 @@ else
                         Kích hoạt Sạc ngay
                     </MudButton>
 
-                    @if (Sim.EnergyDeliveredKwh > 0 && _invoice is null)
+                    @if (Sim.WaitingForPayment)
                     {
-                        <MudButton Variant="Variant.Filled" Color="Color.Warning" FullWidth Size="Size.Large" Class="mt-2" Disabled="_paying"
-                                   StartIcon="@Icons.Material.Filled.AccountBalance" OnClick="PaySessionDirectVnPayAsync"
-                                   Style="border-radius:8px; min-height:46px; height:auto; padding:8px 14px; font-weight:800; white-space:normal;">
-                            @(_paying ? "Đang chuyển sang VNPay..." : $"Thanh toán qua VNPay ({Sim.EstimatedCostVnd:N0} đ)")
-                        </MudButton>
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2" Style="border-radius:8px;">
+                            <b>Chốt súng sạc đang khóa:</b> Không thể rút dây cho tới khi thanh toán xong hóa đơn.
+                            @if (Sim.OverdueIdleMinutes > 0)
+                            {
+                                <span> (Phí chiếm trụ quá hạn: <b>@Sim.OverdueIdleMinutes phút</b> = <b>@((Sim.OverdueIdleMinutes * 1000m).ToString("N0")) đ</b>)</span>
+                            }
+                        </MudAlert>
+                    }
+
+                    @if (Sim.EnergyDeliveredKwh > 0 && _invoice?.TrangThaiThanhToan != "DA_THANH_TOAN")
+                    {
+                        <div class="d-flex gap-2 mt-2 flex-wrap">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small" OnClick="SimulateIdleAsync"
+                                       Style="border-radius:8px; white-space:nowrap;">
+                                +10p chiếm trụ
+                            </MudButton>
+                            <MudButton Variant="Variant.Filled" Color="Color.Warning" FullWidth Size="Size.Large" Disabled="_paying"
+                                       StartIcon="@Icons.Material.Filled.AccountBalance" OnClick="PaySessionDirectVnPayAsync"
+                                       Style="border-radius:8px; min-height:46px; height:auto; padding:8px 14px; font-weight:800; white-space:normal; flex:1;">
+                                @(_paying ? "Đang chuyển sang VNPay..." : $"Thanh toán qua VNPay ({(_invoice?.TongTien ?? Sim.EstimatedCostVnd):N0} đ)")
+                            </MudButton>
+                        </div>
                     }
                 }
                 else
@@ -407,6 +424,7 @@ else
             congSuatKw = Sim.SelectedCharger.CongSuatKw,
             dienNangKwh = kwh,
             soPhutSac = mins,
+            soPhutChiemTruQuaHan = Sim.OverdueIdleMinutes,
             thoiGianBatDau = DateTime.UtcNow.AddMinutes(-mins),
             thoiGianKetThuc = DateTime.UtcNow
         });
@@ -418,6 +436,12 @@ else
 
         Snackbar.Add(invRes.ErrorMessage ?? "Không thể lập hóa đơn từ Billing Service (:5108).", Severity.Error);
         return null;
+    }
+
+    private async Task SimulateIdleAsync()
+    {
+        Sim.SimulateIdleOverdue(10);
+        await FinalizeInvoiceOnlyAsync();
     }
 
     private async Task PaySessionDirectVnPayAsync()

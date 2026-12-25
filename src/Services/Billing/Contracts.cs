@@ -8,7 +8,8 @@ public record CalculateFeeRequest(
     decimal? DienNangKwh,
     int? SoPhutSac,
     DateTime? ThoiGianBatDau,
-    DateTime? ThoiGianKetThuc
+    DateTime? ThoiGianKetThuc,
+    int? SoPhutChiemTruQuaHan = null
 );
 
 public record CreateInvoiceRequest(
@@ -22,7 +23,8 @@ public record CreateInvoiceRequest(
     decimal? DienNangKwh,
     int? SoPhutSac,
     DateTime? ThoiGianBatDau,
-    DateTime? ThoiGianKetThuc
+    DateTime? ThoiGianKetThuc,
+    int? SoPhutChiemTruQuaHan = null
 );
 
 public record FinalizeSessionRequest(
@@ -35,7 +37,8 @@ public record FinalizeSessionRequest(
     decimal? DienNangKwh,
     int? SoPhutSac,
     DateTime? ThoiGianBatDau,
-    DateTime? ThoiGianKetThuc
+    DateTime? ThoiGianKetThuc,
+    int? SoPhutChiemTruQuaHan = null
 );
 
 public record UpdateInvoicePaymentStatusRequest(
@@ -101,6 +104,7 @@ public record InvoiceDto(
     long? MaTruSac,
     decimal DienNangKwh,
     int SoPhutSac,
+    int SoPhutChiemTruQuaHan,
     decimal TongTien,
     string TrangThaiThanhToan,
     long? MaGiaoDichCuoi,

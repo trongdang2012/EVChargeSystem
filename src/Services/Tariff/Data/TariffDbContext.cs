@@ -151,11 +151,11 @@ public class TariffDbContext(DbContextOptions<TariffDbContext> options) : DbCont
                     GioBatDau = null,
                     GioKetThuc = null,
                     DonGiaKwh = 3500m,
-                    PhiThoiGianMoiPhut = 0m,
+                    PhiThoiGianMoiPhut = 1000m,
                     PhiDichVu = 0m,
                     ApDungTu = seedStart,
                     TrangThai = "HOAT_DONG",
-                    MoTa = "Đơn giá áp dụng riêng tại Trạm sạc Nguyễn Huệ (Trụ 60kW)",
+                    MoTa = "Áp dụng áp dụng riêng tại Trạm sạc Nguyễn Huệ (Trụ 60kW, phí chiếm trụ quá hạn 1.000đ/phút)",
                     NgayTao = seedStart,
                     NgayCapNhat = seedStart
                 },

@@ -30,7 +30,7 @@ public record ServiceHealthItemDto(string Key, string Name, int Port, string Own
 public record ServiceHealthMatrixDto(DateTime CheckedAtUtc, int Total, int OnlineCount, List<ServiceHealthItemDto> Services);
 public record TariffItemDto(long MaDonGia, long? MaTram, string TenDonGia, string LoaiTru, string KhungGio, string? GioBatDau, string? GioKetThuc, decimal DonGiaKwh, decimal PhiThoiGianMoiPhut, decimal PhiDichVu, string TrangThai, string? MoTa);
 public record BillingBreakdownDto(long MaBanGhiTinhPhi, long MaDonGia, string TenDonGia, string KhungGio, string LoaiTru, decimal DonGiaKwh, decimal PhiThoiGianMoiPhut, decimal TienDien, decimal TienThoiGian, decimal PhiDichVu, decimal TongChiPhi);
-public record InvoiceItemDto(long MaHoaDon, string SoHoaDon, long MaPhienSac, long MaTaiKhoan, long MaTram, decimal DienNangKwh, int SoPhutSac, decimal TongTien, string TrangThaiThanhToan, BillingBreakdownDto? ChiTietTinhPhi);
+public record InvoiceItemDto(long MaHoaDon, string SoHoaDon, long MaPhienSac, long MaTaiKhoan, long MaTram, decimal DienNangKwh, int SoPhutSac, int SoPhutChiemTruQuaHan, decimal TongTien, string TrangThaiThanhToan, BillingBreakdownDto? ChiTietTinhPhi);
 public record PaymentMethodDto(long MaPhuongThuc, string TenPhuongThuc, string? NhaCungCap, string TrangThai, string? MaCode = null, string? LoaiPhuongThuc = null);
 public record PaymentTransactionDto(long MaGiaoDich, string MaThamChieuNoiBo, long MaHoaDon, string SoHoaDon, decimal SoTien, string TrangThai, string? MaThamChieuCong, string? NhaCungCapCong, string? MaNganHang, string? CheckoutUrl, string? GhiChuKetQua, DateTime? ThoiGianGiaoDich);
 public record CreateVnPayUrlResultDto(PaymentTransactionDto GiaoDich, string PaymentUrl, bool SoTienKhoaCung);
