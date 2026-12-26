@@ -36,10 +36,22 @@ else
         </div>
 
         <!-- BỘ CHỌN THỜI GIAN THEO CHẾ ĐỘ (MẶC ĐỊNH HIỆN TẠI) -->
-        @if (_mode == "NGAY")
-        {
-            <MudGrid Spacing="2" Class="align-center mb-4">
-                <MudItem xs="6" sm="3">
+        <MudGrid Spacing="2" Class="align-center mb-4">
+            @if (_mode == "NGAY")
+            {
+                <MudItem xs="4" sm="3">
+                    <MudSelect T="int" Value="_selectedDay" ValueChanged="OnDayChangedAsync" Label="Chọn ngày" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
+                        @for (int d = 1; d <= DateTime.DaysInMonth(_selectedYear, _selectedMonth); d++)
+                        {
+                            var day = d;
+                            <MudSelectItem T="int" Value="@day">Ngày @day</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            }
+            @if (_mode is "NGAY" or "THANG")
+            {
+                <MudItem xs="@(_mode == "NGAY" ? 4 : 6)" sm="3">
                     <MudSelect T="int" Value="_selectedMonth" ValueChanged="OnMonthChangedAsync" Label="Chọn tháng" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
                         @for (int m = 1; m <= 12; m++)
                         {
@@ -48,29 +60,16 @@ else
                         }
                     </MudSelect>
                 </MudItem>
-                <MudItem xs="6" sm="3">
-                    <MudSelect T="int" Value="_selectedYear" ValueChanged="OnYearChangedAsync" Label="Chọn năm" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
-                        @foreach (var y in _yearOptions)
-                        {
-                            <MudSelectItem T="int" Value="@y">Năm @y</MudSelectItem>
-                        }
-                    </MudSelect>
-                </MudItem>
-            </MudGrid>
-        }
-        else if (_mode == "THANG")
-        {
-            <MudGrid Spacing="2" Class="align-center mb-4">
-                <MudItem xs="12" sm="4">
-                    <MudSelect T="int" Value="_selectedYear" ValueChanged="OnYearChangedAsync" Label="Chọn năm" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
-                        @foreach (var y in _yearOptions)
-                        {
-                            <MudSelectItem T="int" Value="@y">Năm @y</MudSelectItem>
-                        }
-                    </MudSelect>
-                </MudItem>
-            </MudGrid>
-        }
+            }
+            <MudItem xs="@(_mode == "NGAY" ? 4 : (_mode == "THANG" ? 6 : 12))" sm="3">
+                <MudSelect T="int" Value="_selectedYear" ValueChanged="OnYearChangedAsync" Label="Chọn năm" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
+                    @foreach (var y in _yearOptions)
+                    {
+                        <MudSelectItem T="int" Value="@y">Năm @y</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
 
         <!-- 3 THẺ TỔNG HỢP -->
         <MudGrid Spacing="2" Class="mb-4">
@@ -174,6 +173,7 @@ else
     private CustomerSpendingReportDto? _spending;
     private string? _loai;
     private string _mode = "NGAY";
+    private int _selectedDay = DateTime.Today.Day;
     private int _selectedMonth = DateTime.Today.Month;
     private int _selectedYear = DateTime.Today.Year;
     private List<int> _yearOptions = [];
@@ -216,24 +216,31 @@ else
         _loadingStats = true;
         DateOnly from;
         DateOnly to;
+        string apiMode;
+
+        var maxDay = DateTime.DaysInMonth(_selectedYear, _selectedMonth);
+        if (_selectedDay > maxDay) _selectedDay = maxDay;
 
         if (_mode == "NGAY")
         {
-            from = new DateOnly(_selectedYear, _selectedMonth, 1);
-            to = new DateOnly(_selectedYear, _selectedMonth, DateTime.DaysInMonth(_selectedYear, _selectedMonth));
+            apiMode = "NGAY";
+            from = new DateOnly(_selectedYear, _selectedMonth, _selectedDay);
+            to = from;
         }
         else if (_mode == "THANG")
         {
-            from = new DateOnly(_selectedYear, 1, 1);
-            to = new DateOnly(_selectedYear, 12, 31);
+            apiMode = "NGAY";
+            from = new DateOnly(_selectedYear, _selectedMonth, 1);
+            to = new DateOnly(_selectedYear, _selectedMonth, maxDay);
         }
         else // NAM
         {
-            from = new DateOnly(2020, 1, 1);
-            to = new DateOnly(DateTime.Today.Year, 12, 31);
+            apiMode = "THANG";
+            from = new DateOnly(_selectedYear, 1, 1);
+            to = new DateOnly(_selectedYear, 12, 31);
         }
 
-        var res = await Api.GetMySpendingAsync(_mode, from, to);
+        var res = await Api.GetMySpendingAsync(apiMode, from, to);
         _loadingStats = false;
         if (res.Success && res.Data is not null)
             _spending = res.Data;
@@ -242,20 +249,31 @@ else
     private async Task ChangeModeAsync(string mode)
     {
         _mode = mode;
+        _selectedDay = DateTime.Today.Day;
         _selectedMonth = DateTime.Today.Month;
         _selectedYear = DateTime.Today.Year;
+        await LoadSpendingAsync();
+    }
+
+    private async Task OnDayChangedAsync(int day)
+    {
+        _selectedDay = day;
         await LoadSpendingAsync();
     }
 
     private async Task OnMonthChangedAsync(int month)
     {
         _selectedMonth = month;
+        var maxDay = DateTime.DaysInMonth(_selectedYear, _selectedMonth);
+        if (_selectedDay > maxDay) _selectedDay = maxDay;
         await LoadSpendingAsync();
     }
 
     private async Task OnYearChangedAsync(int year)
     {
         _selectedYear = year;
+        var maxDay = DateTime.DaysInMonth(_selectedYear, _selectedMonth);
+        if (_selectedDay > maxDay) _selectedDay = maxDay;
         await LoadSpendingAsync();
     }
 
