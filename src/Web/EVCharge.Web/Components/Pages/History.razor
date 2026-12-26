@@ -2,6 +2,9 @@
 @inject AuthSessionState Auth
 @inject EvChargeApiClient Api
 @inject SimulatorService Sim
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
 @implements IDisposable
 
 <PageTitle>Lịch sử sạc &amp; Giao dịch — EVCharge</PageTitle>
@@ -131,6 +134,126 @@ else
         }
     </MudPaper>
 
+    <!-- HÓA ĐƠN & BIÊN LAI SẠC -->
+    <MudPaper Class="pa-4 ev-card mb-4" Elevation="0">
+        <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;" Class="mb-3">
+            Hóa đơn &amp; Biên lai sạc
+        </MudText>
+
+        @if (_selectedInvoice is not null)
+        {
+            var isPaid = _selectedInvoice.TrangThaiThanhToan == "DA_THANH_TOAN";
+            <MudPaper Class="pa-4 mb-4" Elevation="0" Style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px;">
+                <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-3">
+                    <div>
+                        <MudText Typo="Typo.subtitle1" Style="font-weight:800; color:#0B192C;">
+                            BIÊN LAI HÓA ĐƠN @_selectedInvoice.SoHoaDon
+                        </MudText>
+                        <div style="font-size:12.5px; color:#475569;">
+                            Phiên sạc #@_selectedInvoice.MaPhienSac • Trạm #@_selectedInvoice.MaTram
+                        </div>
+                    </div>
+                    <MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(_selectedInvoice.TrangThaiThanhToan)">
+                        @EvLabels.Status(_selectedInvoice.TrangThaiThanhToan)
+                    </MudChip>
+                </div>
+
+                <MudGrid Spacing="2" Class="mb-3">
+                    <MudItem xs="6" sm="3">
+                        <div class="vf-stat-pill">
+                            <div style="font-size:11.5px; color:#475569;">Điện năng</div>
+                            <b class="ev-mono">@_selectedInvoice.DienNangKwh.ToString("0.00") kWh</b>
+                        </div>
+                    </MudItem>
+                    <MudItem xs="6" sm="3">
+                        <div class="vf-stat-pill">
+                            <div style="font-size:11.5px; color:#475569;">Thời gian sạc</div>
+                            <b class="ev-mono">@_selectedInvoice.SoPhutSac phút</b>
+                        </div>
+                    </MudItem>
+                    <MudItem xs="6" sm="3">
+                        <div class="vf-stat-pill">
+                            <div style="font-size:11.5px; color:#475569;">Chiếm trụ quá hạn</div>
+                            <b class="ev-mono">@_selectedInvoice.SoPhutChiemTruQuaHan phút</b>
+                        </div>
+                    </MudItem>
+                    <MudItem xs="6" sm="3">
+                        <div class="vf-stat-pill" style="background:#ECFEFF;">
+                            <div style="font-size:11.5px; color:#0E7490;">Tổng thanh toán</div>
+                            <b class="ev-mono" style="color:#0E7490;">@_selectedInvoice.TongTien.ToString("N0") đ</b>
+                        </div>
+                    </MudItem>
+                </MudGrid>
+
+                @if (_selectedInvoice.ChiTietTinhPhi is not null)
+                {
+                    var fee = _selectedInvoice.ChiTietTinhPhi;
+                    <div class="mb-3" style="font-size:13px; color:#334155;">
+                        <div>Áp dụng đơn giá: <b>@fee.TenDonGia</b> (@fee.KhungGio • @fee.LoaiTru)</div>
+                        <div>• Tiền điện (@fee.DonGiaKwh.ToString("N0") đ/kWh): <b class="ev-mono">@fee.TienDien.ToString("N0") đ</b></div>
+                        <div>• Tiền thời gian (@fee.PhiThoiGianMoiPhut.ToString("N0") đ/phút): <b class="ev-mono">@fee.TienThoiGian.ToString("N0") đ</b></div>
+                        <div>• Phí dịch vụ: <b class="ev-mono">@fee.PhiDichVu.ToString("N0") đ</b></div>
+                    </div>
+                }
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary"
+                               StartIcon="@Icons.Material.Filled.Print" OnClick="PrintReceiptAsync">
+                        In biên lai
+                    </MudButton>
+                    @if (!isPaid)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Warning" Disabled="_payingInvoice"
+                                   StartIcon="@Icons.Material.Filled.AccountBalance" OnClick="@(() => PayInvoiceVnPayAsync(_selectedInvoice.MaHoaDon))">
+                            @(_payingInvoice ? "Đang chuyển VNPay..." : "Thanh toán lại qua VNPay")
+                        </MudButton>
+                    }
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => _selectedInvoice = null)">Đóng</MudButton>
+                </div>
+            </MudPaper>
+        }
+
+        <MudTable Items="_invoices" Hover="true" Dense="true" Loading="_loadingInvoices">
+            <HeaderContent>
+                <MudTh>Số hóa đơn</MudTh>
+                <MudTh>Sản lượng</MudTh>
+                <MudTh>Thời gian</MudTh>
+                <MudTh>Tổng tiền</MudTh>
+                <MudTh>Trạng thái</MudTh>
+                <MudTh>Thao tác</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.SoHoaDon</b></MudTd>
+                <MudTd class="ev-mono">@context.DienNangKwh.ToString("0.00") kWh</MudTd>
+                <MudTd class="ev-mono">@context.SoPhutSac phút</MudTd>
+                <MudTd class="ev-mono"><b>@context.TongTien.ToString("N0") đ</b></MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(context.TrangThaiThanhToan)">
+                        @EvLabels.Status(context.TrangThaiThanhToan)
+                    </MudChip>
+                </MudTd>
+                <MudTd>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   OnClick="@(() => ViewInvoiceAsync(context.MaHoaDon))">
+                            Biên lai
+                        </MudButton>
+                        @if (context.TrangThaiThanhToan != "DA_THANH_TOAN")
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Warning" Disabled="_payingInvoice"
+                                       OnClick="@(() => PayInvoiceVnPayAsync(context.MaHoaDon))">
+                                Thanh toán VNPay
+                            </MudButton>
+                        }
+                    </div>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-3">Chưa có hóa đơn nào.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+
     <!-- BẢNG CHI TIẾT LỊCH SỬ HOẠT ĐỘNG -->
     <MudPaper Class="pa-4 ev-card" Elevation="0">
         <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-3">
@@ -170,6 +293,8 @@ else
 
 @code {
     private List<HistoryItemDto> _items = [];
+    private List<InvoiceItemDto> _invoices = [];
+    private InvoiceItemDto? _selectedInvoice;
     private CustomerSpendingReportDto? _spending;
     private string? _loai;
     private string _mode = "NGAY";
@@ -179,6 +304,8 @@ else
     private List<int> _yearOptions = [];
     private bool _loading;
     private bool _loadingStats;
+    private bool _loadingInvoices;
+    private bool _payingInvoice;
 
     protected override async Task OnInitializedAsync()
     {
@@ -199,8 +326,41 @@ else
     private async Task LoadAllAsync()
     {
         if (!Auth.IsAuthenticated) return;
-        await Task.WhenAll(LoadHistoryAsync(), LoadSpendingAsync());
+        await Task.WhenAll(LoadHistoryAsync(), LoadSpendingAsync(), LoadInvoicesAsync());
     }
+
+    private async Task LoadInvoicesAsync()
+    {
+        _loadingInvoices = true;
+        var res = await Api.GetInvoicesAsync(1, 20);
+        _loadingInvoices = false;
+        if (res.Success && res.Data is not null)
+            _invoices = res.Data.Items;
+    }
+
+    private async Task ViewInvoiceAsync(long maHoaDon)
+    {
+        var res = await Api.GetInvoiceByIdAsync(maHoaDon);
+        if (res.Success && res.Data is not null)
+            _selectedInvoice = res.Data;
+        else
+            _selectedInvoice = _invoices.FirstOrDefault(x => x.MaHoaDon == maHoaDon);
+    }
+
+    private async Task PayInvoiceVnPayAsync(long maHoaDon)
+    {
+        _payingInvoice = true;
+        var returnUrl = $"{Nav.BaseUri.TrimEnd('/')}/vnpay-return";
+        var res = await Api.CreateVnPayUrlAsync(maHoaDon, returnUrl, $"Thanh toán hóa đơn #{maHoaDon} qua VNPay");
+        _payingInvoice = false;
+
+        if (res.Success && res.Data is not null && !string.IsNullOrWhiteSpace(res.Data.PaymentUrl))
+            Nav.NavigateTo(res.Data.PaymentUrl, forceLoad: true);
+        else
+            Snackbar.Add(res.ErrorMessage ?? "Không thể tạo liên kết VNPay.", Severity.Error);
+    }
+
+    private async Task PrintReceiptAsync() => await JS.InvokeVoidAsync("window.print");
 
     private async Task LoadHistoryAsync()
     {

@@ -2,6 +2,7 @@
 @inject AuthSessionState Auth
 @inject EvChargeApiClient Api
 @inject ISnackbar Snackbar
+@inject IDialogService DialogService
 
 <PageTitle>Lịch đặt chỗ của tôi — EVCharge</PageTitle>
 
@@ -74,6 +75,12 @@ else
 
     private async Task CancelAsync(long id)
     {
+        var ok = await DialogService.ShowMessageBoxAsync(
+            "Xác nhận hủy đặt chỗ",
+            "Bạn có chắc chắn muốn hủy phiếu đặt chỗ này không?",
+            yesText: "Hủy chỗ", cancelText: "Giữ lại");
+        if (ok != true) return;
+
         var res = await Api.CancelReservationAsync(id, "Khách hàng hủy trên Web App");
         if (res.Success)
         {

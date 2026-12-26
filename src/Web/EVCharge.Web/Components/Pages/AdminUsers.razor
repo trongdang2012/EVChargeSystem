@@ -2,6 +2,7 @@
 @inject AuthSessionState Auth
 @inject EvChargeApiClient Api
 @inject ISnackbar Snackbar
+@inject IDialogService DialogService
 
 <PageTitle>Quản lý người dùng — EVCharge</PageTitle>
 
@@ -154,6 +155,13 @@ else
 
     private async Task ToggleStatusAsync(long id, string status)
     {
+        var action = status == "BI_KHOA" ? "khóa" : "mở khóa";
+        var ok = await DialogService.ShowMessageBoxAsync(
+            "Xác nhận thay đổi trạng thái",
+            $"Bạn có chắc chắn muốn {action} tài khoản #{id}?",
+            yesText: "Xác nhận", cancelText: "Hủy");
+        if (ok != true) return;
+
         var res = await Api.SetUserStatusAsync(id, status);
         if (res.Success)
         {

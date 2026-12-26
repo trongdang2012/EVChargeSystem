@@ -2,6 +2,7 @@
 @inject AuthSessionState Auth
 @inject EvChargeApiClient Api
 @inject ISnackbar Snackbar
+@inject IDialogService DialogService
 
 <PageTitle>Quản lý phương tiện — EVCharge</PageTitle>
 
@@ -168,6 +169,12 @@ else
 
     private async Task DeleteAsync(long id)
     {
+        var ok = await DialogService.ShowMessageBoxAsync(
+            "Xác nhận xóa phương tiện",
+            "Bạn có chắc chắn muốn xóa phương tiện này khỏi tài khoản?",
+            yesText: "Xóa xe", cancelText: "Hủy");
+        if (ok != true) return;
+
         var res = await Api.DeleteVehicleAsync(id);
         if (res.Success)
         {

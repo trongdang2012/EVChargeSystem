@@ -18,8 +18,15 @@ else
             <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Thông báo của tôi</MudText>
             <MudText Typo="Typo.body2">Thông báo sạc xe, OTP khôi phục mật khẩu và cảnh báo liên quan</MudText>
         </div>
-        <div class="d-flex gap-2 align-center">
+        <div class="d-flex gap-2 align-center flex-wrap">
             <MudSwitch T="bool" @bind-Value="_onlyUnread" Label="Chỉ chưa đọc" Color="Color.Primary" />
+            @if (_items.Any(x => !x.DaDoc))
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.DoneAll"
+                           Disabled="_markingAll" OnClick="MarkAllReadAsync">
+                    @(_markingAll ? "Đang xử lý..." : "Đánh dấu tất cả đã đọc")
+                </MudButton>
+            }
             <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">Làm mới</MudButton>
         </div>
     </div>
@@ -63,6 +70,7 @@ else
     private List<NotificationItemDto> _items = [];
     private bool _onlyUnread;
     private bool _loading;
+    private bool _markingAll;
 
     private IEnumerable<NotificationItemDto> FilteredItems => _onlyUnread ? _items.Where(x => !x.DaDoc) : _items;
 
@@ -96,6 +104,21 @@ else
             Snackbar.Add("Đã đánh dấu đã đọc.", Severity.Success);
             await LoadAsync();
         }
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        var unreadIds = _items.Where(x => !x.DaDoc).Select(x => x.MaThongBao).ToList();
+        if (unreadIds.Count == 0) return;
+
+        _markingAll = true;
+        foreach (var id in unreadIds)
+        {
+            await Api.MarkNotificationReadAsync(id);
+        }
+        _markingAll = false;
+        Snackbar.Add($"Đã đánh dấu đã đọc {unreadIds.Count} thông báo.", Severity.Success);
+        await LoadAsync();
     }
 
     public void Dispose() => Sim.OnAlertOrCompleted -= HandleRefreshAsync;

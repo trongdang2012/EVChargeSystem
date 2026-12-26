@@ -339,6 +339,12 @@ public class EvChargeApiClient
     public Task<ApiResult<InvoiceItemDto>> FinalizeSessionInvoiceAsync(long maPhienSac, object payload) =>
         SendAsync<InvoiceItemDto>(HttpMethod.Post, $"/api/v1/billing/sessions/{maPhienSac}/finalize", payload);
 
+    public Task<ApiResult<PagedResult<InvoiceItemDto>>> GetInvoicesAsync(int page = 1, int pageSize = 20) =>
+        SendAsync<PagedResult<InvoiceItemDto>>(HttpMethod.Get, $"/api/v1/billing/invoices?page={page}&pageSize={pageSize}");
+
+    public Task<ApiResult<InvoiceItemDto>> GetInvoiceByIdAsync(long maHoaDon) =>
+        SendAsync<InvoiceItemDto>(HttpMethod.Get, $"/api/v1/billing/invoices/{maHoaDon}");
+
     public Task<ApiResult<List<PaymentMethodDto>>> GetPaymentMethodsAsync() =>
         SendAsync<List<PaymentMethodDto>>(HttpMethod.Get, "/api/v1/payments/methods");
 
