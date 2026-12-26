@@ -26,6 +26,8 @@ public class SimulatorService : IDisposable
     // Trạng thái phần cứng & kết nối thực tế giữa 3 thiết bị (App - Xe - Trụ)
     public bool CablePlugged { get; private set; }
     public bool ConnectorLocked { get; private set; }
+    public bool WaitingForPayment { get; private set; }
+    public int OverdueIdleMinutes { get; private set; }
     public bool QrVerified { get; private set; }
     public bool IsCharging { get; private set; }
     public bool FullSoaMode { get; set; } = true;
@@ -164,6 +166,8 @@ public class SimulatorService : IDisposable
         if (batteryKwh is > 0) BatteryCapacityKwh = batteryKwh.Value;
 
         ConnectorLocked = true;
+        WaitingForPayment = false;
+        OverdueIdleMinutes = 0;
         EnergyDeliveredKwh = 0m;
         EstimatedCostVnd = 0m;
         SimulatedMinutes = 0;
@@ -270,6 +274,14 @@ public class SimulatorService : IDisposable
             Notify();
             return;
         }
+        if (WaitingForPayment)
+        {
+            ChargerAlert = "Chưa thanh toán hóa đơn! Không thể rút súng sạc cho tới khi hoàn tất thanh toán VNPay.";
+            VehicleAlert = "Chốt súng sạc đang khóa chờ thanh toán hóa đơn.";
+            AddLog("TRỤ↔XE", "WARN", ChargerAlert);
+            Notify();
+            return;
+        }
         CablePlugged = false;
         ConnectorLocked = false;
         QrVerified = false;
@@ -347,7 +359,8 @@ public class SimulatorService : IDisposable
     private async Task CompleteSessionInternalAsync(string reason, string nextOcppStatus)
     {
         IsCharging = false;
-        ConnectorLocked = false;
+        ConnectorLocked = true;
+        WaitingForPayment = true;
         InstantPowerKw = 0m;
         CurrentA = 0m;
         OcppStatus = nextOcppStatus;
@@ -355,8 +368,8 @@ public class SimulatorService : IDisposable
             ? $"Hoàn tất ({CurrentSoc:0}%) — Mời rút dây"
             : $"Đã dừng ({reason})";
         VehicleAlert = reason == "DAY_PIN"
-            ? "Pin đã đầy 100%! Hãy rút súng sạc và di chuyển xe khỏi ô sạc."
-            : $"Phiên sạc kết thúc ({reason}). Đã mở khóa chốt súng sạc.";
+            ? "Pin đã đầy 100%! Vui lòng thanh toán để mở khóa chốt súng sạc và rút dây."
+            : $"Phiên sạc kết thúc ({reason}). Vui lòng thanh toán để mở khóa chốt súng sạc.";
 
         var kwh = Math.Max(0.10m, EnergyDeliveredKwh);
         var totalVnd = Math.Round(kwh * SelectedCharger.DonGiaVnd, 0);
@@ -474,6 +487,26 @@ public class SimulatorService : IDisposable
             await client.SendAsync(msg);
         }
         catch { }
+    }
+
+    public void SimulateIdleOverdue(int extraMinutes = 10)
+    {
+        if (IsCharging || !CablePlugged) return;
+        OverdueIdleMinutes += Math.Max(1, extraMinutes);
+        EstimatedCostVnd = Math.Round(EnergyDeliveredKwh * SelectedCharger.DonGiaVnd, 0) + (OverdueIdleMinutes * 1000m);
+        ChargerAlert = $"CẢNH BÁO CHIẾM TRỤ: Đã cắm quá hạn {OverdueIdleMinutes} phút sau khi sạc xong (+{OverdueIdleMinutes * 1000m:N0} đ phí chiếm trụ).";
+        AddLog("IDLE_FEE", "WARN", ChargerAlert);
+        Notify();
+    }
+
+    public void UnlockAfterPayment()
+    {
+        WaitingForPayment = false;
+        ConnectorLocked = false;
+        ChargerAlert = null;
+        VehicleAlert = "Đã thanh toán thành công! Chốt súng sạc đã mở khóa, mời bạn rút dây.";
+        AddLog("OCPP", "OK", "[UnlockConnector] Đã nhận xác nhận thanh toán thành công — Mở khóa chốt súng sạc.");
+        Notify();
     }
 
     private void AddLog(string source, string level, string msg)

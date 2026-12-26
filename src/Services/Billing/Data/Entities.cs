@@ -13,6 +13,7 @@ public class BanGhiTinhPhi
     public decimal? CongSuatKw { get; set; }
     public decimal DienNangKwh { get; set; }
     public int SoPhutSac { get; set; }
+    public int SoPhutChiemTruQuaHan { get; set; }
     public DateTime? ThoiGianBatDau { get; set; }
     public DateTime? ThoiGianKetThuc { get; set; }
     public long MaDonGia { get; set; }
@@ -40,6 +41,7 @@ public class HoaDon
     public long? MaTruSac { get; set; }
     public decimal DienNangKwh { get; set; }
     public int SoPhutSac { get; set; }
+    public int SoPhutChiemTruQuaHan { get; set; }
     public decimal TongTien { get; set; }
     public string TrangThaiThanhToan { get; set; } = "CHUA_THANH_TOAN"; // CHUA_THANH_TOAN | DANG_XU_LY | DA_THANH_TOAN | THAT_BAI | DA_HUY
     public long? MaGiaoDichCuoi { get; set; }

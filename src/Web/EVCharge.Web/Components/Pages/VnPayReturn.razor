@@ -1,5 +1,6 @@
 @page "/vnpay-return"
 @inject EvChargeApiClient Api
+@inject SimulatorService Sim
 @inject NavigationManager Nav
 
 <PageTitle>Kết quả thanh toán VNPay — EVCharge SOA</PageTitle>
@@ -84,6 +85,8 @@
         if (res.Success && res.Data is not null)
         {
             _result = res.Data;
+            if (_result.IsSuccess)
+                Sim.UnlockAfterPayment();
         }
         else if (res.Data is not null)
         {

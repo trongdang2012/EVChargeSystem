@@ -23,6 +23,7 @@ public class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbCo
             e.Property(x => x.CongSuatKw).HasColumnName("cong_suat_kw").HasPrecision(8, 2);
             e.Property(x => x.DienNangKwh).HasColumnName("dien_nang_kwh").HasPrecision(10, 3);
             e.Property(x => x.SoPhutSac).HasColumnName("so_phut_sac");
+            e.Property(x => x.SoPhutChiemTruQuaHan).HasColumnName("so_phut_chiem_tru_qua_han");
             e.Property(x => x.ThoiGianBatDau).HasColumnName("thoi_gian_bat_dau");
             e.Property(x => x.ThoiGianKetThuc).HasColumnName("thoi_gian_ket_thuc");
             e.Property(x => x.MaDonGia).HasColumnName("ma_don_gia");
@@ -52,6 +53,7 @@ public class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbCo
             e.Property(x => x.MaTruSac).HasColumnName("ma_tru_sac");
             e.Property(x => x.DienNangKwh).HasColumnName("dien_nang_kwh").HasPrecision(10, 3);
             e.Property(x => x.SoPhutSac).HasColumnName("so_phut_sac");
+            e.Property(x => x.SoPhutChiemTruQuaHan).HasColumnName("so_phut_chiem_tru_qua_han");
             e.Property(x => x.TongTien).HasColumnName("tong_tien").HasPrecision(12, 0);
             e.Property(x => x.TrangThaiThanhToan).HasColumnName("trang_thai_thanh_toan").HasMaxLength(25).IsRequired();
             e.Property(x => x.MaGiaoDichCuoi).HasColumnName("ma_giao_dich_cuoi");
