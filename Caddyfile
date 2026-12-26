@@ -1,0 +1,11 @@
+{$DOMAIN_NAME} {
+    encode gzip
+
+    handle /api/* {
+        reverse_proxy gateway:5100
+    }
+
+    handle {
+        reverse_proxy web:5200
+    }
+}

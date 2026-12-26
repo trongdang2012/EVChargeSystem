@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 
 // API Gateway (YARP): điểm vào duy nhất cho Web/Mobile.
@@ -51,27 +52,38 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAn
 
 var app = builder.Build();
 
+var fwdOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+fwdOptions.KnownIPNetworks.Clear();
+fwdOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(fwdOptions);
+
 app.UseCors();
 app.UseRateLimiter();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "gateway" }));
+
+string ClusterHealth(string cluster, string fallbackBase) =>
+    (app.Configuration[$"ReverseProxy:Clusters:{cluster}:Destinations:d1:Address"] ?? fallbackBase).TrimEnd('/') + "/health";
 
 // Kiểm tra sức khỏe toàn bộ 11 dịch vụ SOA theo thời gian thực
 app.MapGet("/health/services", async (IHttpClientFactory httpFactory) =>
 {
     var targets = new[]
     {
-        new { Key = "Auth", Name = "Xác thực & Phân quyền", Port = 5101, Owner = "Trọng", Url = "http://localhost:5101/health" },
-        new { Key = "User", Name = "Người dùng & Phương tiện", Port = 5102, Owner = "Trọng", Url = "http://localhost:5102/health" },
-        new { Key = "Station", Name = "Trạm sạc & Tìm kiếm", Port = 5103, Owner = "Chí", Url = "http://localhost:5103/health" },
-        new { Key = "Device", Name = "Giám sát Thiết bị", Port = 5104, Owner = "Chí", Url = "http://localhost:5104/health" },
-        new { Key = "Reservation", Name = "Đặt chỗ sạc", Port = 5105, Owner = "Khải", Url = "http://localhost:5105/health" },
-        new { Key = "Session", Name = "Quản lý Phiên sạc", Port = 5106, Owner = "Khải", Url = "http://localhost:5106/health" },
-        new { Key = "Tariff", Name = "Quản lý Đơn giá", Port = 5107, Owner = "Phi", Url = "http://localhost:5107/health" },
-        new { Key = "Billing", Name = "Tính phí & Hóa đơn", Port = 5108, Owner = "Phi", Url = "http://localhost:5108/health" },
-        new { Key = "Payment", Name = "Thanh toán & Giao dịch", Port = 5109, Owner = "Phi", Url = "http://localhost:5109/health" },
-        new { Key = "Report", Name = "Thống kê & Báo cáo", Port = 5110, Owner = "Trọng", Url = "http://localhost:5110/health" },
-        new { Key = "Notification", Name = "Thông báo & Cảnh báo", Port = 5111, Owner = "Trọng", Url = "http://localhost:5111/health" }
+        new { Key = "Auth", Name = "Xác thực & Phân quyền", Port = 5101, Owner = "Trọng", Url = ClusterHealth("auth", "http://localhost:5101") },
+        new { Key = "User", Name = "Người dùng & Phương tiện", Port = 5102, Owner = "Trọng", Url = ClusterHealth("user", "http://localhost:5102") },
+        new { Key = "Station", Name = "Trạm sạc & Tìm kiếm", Port = 5103, Owner = "Chí", Url = ClusterHealth("station", "http://localhost:5103") },
+        new { Key = "Device", Name = "Giám sát Thiết bị", Port = 5104, Owner = "Chí", Url = ClusterHealth("device", "http://localhost:5104") },
+        new { Key = "Reservation", Name = "Đặt chỗ sạc", Port = 5105, Owner = "Khải", Url = ClusterHealth("reservation", "http://localhost:5105") },
+        new { Key = "Session", Name = "Quản lý Phiên sạc", Port = 5106, Owner = "Khải", Url = ClusterHealth("session", "http://localhost:5106") },
+        new { Key = "Tariff", Name = "Quản lý Đơn giá", Port = 5107, Owner = "Phi", Url = ClusterHealth("tariff", "http://localhost:5107") },
+        new { Key = "Billing", Name = "Tính phí & Hóa đơn", Port = 5108, Owner = "Phi", Url = ClusterHealth("billing", "http://localhost:5108") },
+        new { Key = "Payment", Name = "Thanh toán & Giao dịch", Port = 5109, Owner = "Phi", Url = ClusterHealth("payment", "http://localhost:5109") },
+        new { Key = "Report", Name = "Thống kê & Báo cáo", Port = 5110, Owner = "Trọng", Url = ClusterHealth("report", "http://localhost:5110") },
+        new { Key = "Notification", Name = "Thông báo & Cảnh báo", Port = 5111, Owner = "Trọng", Url = ClusterHealth("notification", "http://localhost:5111") }
     };
 
     var client = httpFactory.CreateClient("HealthProbe");

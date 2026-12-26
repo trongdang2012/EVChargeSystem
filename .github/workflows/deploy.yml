@@ -1,0 +1,40 @@
+name: Build & Auto Deploy EVCharge
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+
+jobs:
+  build-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore & Build Solution
+        run: dotnet build EVCharge.slnx -c Release
+
+  deploy-vps:
+    needs: build-check
+    if: github.ref == 'refs/heads/develop' && vars.ENABLE_VPS_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy qua SSH tới VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd ${{ vars.VPS_APP_DIR || '~/EVChargeSystem' }}
+            git pull origin develop
+            docker compose -f docker-compose.prod.yml up -d --build
+            docker image prune -f

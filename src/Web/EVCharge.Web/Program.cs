@@ -1,5 +1,6 @@
 using EVCharge.Web.Components;
 using EVCharge.Web.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +22,14 @@ builder.Services.AddScoped<EvChargeApiClient>();
 builder.Services.AddSingleton<SimulatorService>();
 
 var app = builder.Build();
+
+var fwdOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+fwdOptions.KnownIPNetworks.Clear();
+fwdOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(fwdOptions);
 
 if (!app.Environment.IsDevelopment())
 {

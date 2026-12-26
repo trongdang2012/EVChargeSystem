@@ -1,0 +1,298 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN_NAME: ${DOMAIN_NAME:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - gateway
+    networks:
+      - evcharge-net
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Web/EVCharge.Web/EVCharge.Web.csproj
+        ASSEMBLY_NAME: EVCharge.Web
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5200
+      GatewayUrl: http://gateway:5100
+    depends_on:
+      - gateway
+    networks:
+      - evcharge-net
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Gateway/EVCharge.Gateway/EVCharge.Gateway.csproj
+        ASSEMBLY_NAME: EVCharge.Gateway
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5100
+      ReverseProxy__Clusters__auth__Destinations__d1__Address: http://auth:5101/
+      ReverseProxy__Clusters__user__Destinations__d1__Address: http://user:5102/
+      ReverseProxy__Clusters__station__Destinations__d1__Address: http://station:5103/
+      ReverseProxy__Clusters__device__Destinations__d1__Address: http://device:5104/
+      ReverseProxy__Clusters__reservation__Destinations__d1__Address: http://reservation:5105/
+      ReverseProxy__Clusters__session__Destinations__d1__Address: http://session:5106/
+      ReverseProxy__Clusters__tariff__Destinations__d1__Address: http://tariff:5107/
+      ReverseProxy__Clusters__billing__Destinations__d1__Address: http://billing:5108/
+      ReverseProxy__Clusters__payment__Destinations__d1__Address: http://payment:5109/
+      ReverseProxy__Clusters__report__Destinations__d1__Address: http://report:5110/
+      ReverseProxy__Clusters__notification__Destinations__d1__Address: http://notification:5111/
+    depends_on:
+      - auth
+      - user
+      - station
+      - device
+      - reservation
+      - session
+      - tariff
+      - billing
+      - payment
+      - report
+      - notification
+    networks:
+      - evcharge-net
+
+  auth:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Auth/EVCharge.Auth.csproj
+        ASSEMBLY_NAME: EVCharge.Auth
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5101
+      ConnectionStrings__Auth: Data Source=/app/data/evcharge_auth.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+      Services__UserUrl: http://user:5102
+      Services__NotificationUrl: http://notification:5111
+    volumes:
+      - auth_data:/app/data
+    networks:
+      - evcharge-net
+
+  user:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/User/EVCharge.User.csproj
+        ASSEMBLY_NAME: EVCharge.User
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5102
+      ConnectionStrings__User: Data Source=/app/data/evcharge_user.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+      Services__AuthUrl: http://auth:5101
+    volumes:
+      - user_data:/app/data
+    networks:
+      - evcharge-net
+
+  station:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Station/EVCharge.Station.csproj
+        ASSEMBLY_NAME: EVCharge.Station
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5103
+      ConnectionStrings__Station: Data Source=/app/data/evcharge_station.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+    volumes:
+      - station_data:/app/data
+    networks:
+      - evcharge-net
+
+  device:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Device/EVCharge.Device.csproj
+        ASSEMBLY_NAME: EVCharge.Device
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5104
+      ConnectionStrings__Device: Data Source=/app/data/evcharge_device.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+      Services__StationUrl: http://station:5103
+      Services__NotificationUrl: http://notification:5111
+    volumes:
+      - device_data:/app/data
+    networks:
+      - evcharge-net
+
+  reservation:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Reservation/EVCharge.Reservation.csproj
+        ASSEMBLY_NAME: EVCharge.Reservation
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5105
+      ConnectionStrings__Reservation: Data Source=/app/data/evcharge_reservation.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+      Services__UserUrl: http://user:5102
+      Services__StationUrl: http://station:5103
+      Services__DeviceUrl: http://device:5104
+      Services__ReportUrl: http://report:5110
+      Services__NotificationUrl: http://notification:5111
+    volumes:
+      - reservation_data:/app/data
+    networks:
+      - evcharge-net
+
+  session:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Session/EVCharge.Session.csproj
+        ASSEMBLY_NAME: EVCharge.Session
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5106
+      ConnectionStrings__Session: Data Source=/app/data/evcharge_session.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+      Services__StationUrl: http://station:5103
+      Services__DeviceUrl: http://device:5104
+      Services__ReservationUrl: http://reservation:5105
+      Services__BillingUrl: http://billing:5108
+      Services__ReportUrl: http://report:5110
+      Services__NotificationUrl: http://notification:5111
+    volumes:
+      - session_data:/app/data
+    networks:
+      - evcharge-net
+
+  tariff:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Tariff/EVCharge.Tariff.csproj
+        ASSEMBLY_NAME: EVCharge.Tariff
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5107
+      ConnectionStrings__Tariff: Data Source=/app/data/evcharge_tariff.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+    volumes:
+      - tariff_data:/app/data
+    networks:
+      - evcharge-net
+
+  billing:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Billing/EVCharge.Billing.csproj
+        ASSEMBLY_NAME: EVCharge.Billing
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5108
+      ConnectionStrings__Billing: Data Source=/app/data/evcharge_billing.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+      Services__TariffUrl: http://tariff:5107
+      Services__SessionUrl: http://session:5106
+    volumes:
+      - billing_data:/app/data
+    networks:
+      - evcharge-net
+
+  payment:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Payment/EVCharge.Payment.csproj
+        ASSEMBLY_NAME: EVCharge.Payment
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5109
+      ConnectionStrings__Payment: Data Source=/app/data/evcharge_payment.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+      Services__BillingUrl: http://billing:5108
+      Services__ReportUrl: http://report:5110
+      Services__NotificationUrl: http://notification:5111
+    volumes:
+      - payment_data:/app/data
+    networks:
+      - evcharge-net
+
+  report:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Report/EVCharge.Report.csproj
+        ASSEMBLY_NAME: EVCharge.Report
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5110
+      ConnectionStrings__Report: Data Source=/app/data/evcharge_report.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+    volumes:
+      - report_data:/app/data
+    networks:
+      - evcharge-net
+
+  notification:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_PATH: src/Services/Notification/EVCharge.Notification.csproj
+        ASSEMBLY_NAME: EVCharge.Notification
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:5111
+      ConnectionStrings__Notification: Data Source=/app/data/evcharge_notification.db
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-EVCHARGE_INTERNAL_DEV_KEY}
+      Services__AuthUrl: http://auth:5101
+    volumes:
+      - notification_data:/app/data
+    networks:
+      - evcharge-net
+
+networks:
+  evcharge-net:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
+  auth_data:
+  user_data:
+  station_data:
+  device_data:
+  reservation_data:
+  session_data:
+  tariff_data:
+  billing_data:
+  payment_data:
+  report_data:
+  notification_data:
