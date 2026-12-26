@@ -32,56 +32,45 @@ else
                            OnClick="@(() => ChangeModeAsync("THANG"))">Theo tháng</MudButton>
                 <MudButton Size="Size.Small" Variant="@(_mode == "NAM" ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
                            OnClick="@(() => ChangeModeAsync("NAM"))">Theo năm</MudButton>
-                <MudButton Size="Size.Small" Variant="@(_mode == "TUY_CHON" ? Variant.Filled : Variant.Outlined)" Color="Color.Secondary"
-                           OnClick="@(() => ChangeModeAsync("TUY_CHON"))">Số ngày tự chọn</MudButton>
             </div>
         </div>
 
-        <!-- BỘ LỌC THEO TỪNG CHẾ ĐỘ -->
-        <MudGrid Spacing="2" Class="align-center mb-4">
-            @if (_mode == "TUY_CHON")
-            {
+        <!-- BỘ CHỌN THỜI GIAN THEO CHẾ ĐỘ (MẶC ĐỊNH HIỆN TẠI) -->
+        @if (_mode == "NGAY")
+        {
+            <MudGrid Spacing="2" Class="align-center mb-4">
                 <MudItem xs="6" sm="3">
-                    <MudNumericField T="int" @bind-Value="_customDays" Label="Số ngày gần nhất" Variant="Variant.Outlined"
-                                     Margin="Margin.Dense" Min="1" Max="3650" FullWidth />
-                </MudItem>
-                <MudItem xs="6" sm="3">
-                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ApplyCustomDaysAsync" FullWidth Style="height:40px;">
-                        Xem @_customDays ngày
-                    </MudButton>
-                </MudItem>
-            }
-            <MudItem xs="6" sm="3">
-                <MudDatePicker Label="Từ ngày" @bind-Date="_fromDate" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            </MudItem>
-            <MudItem xs="6" sm="3">
-                <MudDatePicker Label="Đến ngày" @bind-Date="_toDate" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            </MudItem>
-            @if (_mode != "TUY_CHON")
-            {
-                <MudItem xs="12" sm="3">
-                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadSpendingAsync"
-                               StartIcon="@Icons.Material.Filled.FilterAlt" Style="height:40px;" FullWidth>
-                        Áp dụng khoảng ngày
-                    </MudButton>
-                </MudItem>
-            }
-            else
-            {
-                <MudItem xs="12" sm="12">
-                    <div class="d-flex gap-2 flex-wrap align-center">
-                        <span style="font-size:12px; color:#64748B;">Chọn nhanh:</span>
-                        @foreach (var d in new[] { 3, 7, 15, 30, 90 })
+                    <MudSelect T="int" Value="_selectedMonth" ValueChanged="OnMonthChangedAsync" Label="Chọn tháng" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
+                        @for (int m = 1; m <= 12; m++)
                         {
-                            <MudChip T="string" Size="Size.Small" Color="@(_customDays == d ? Color.Primary : Color.Default)"
-                                     OnClick="@(() => QuickDaysAsync(d))" Style="cursor:pointer;">
-                                @d ngày
-                            </MudChip>
+                            var month = m;
+                            <MudSelectItem T="int" Value="@month">Tháng @month</MudSelectItem>
                         }
-                    </div>
+                    </MudSelect>
                 </MudItem>
-            }
-        </MudGrid>
+                <MudItem xs="6" sm="3">
+                    <MudSelect T="int" Value="_selectedYear" ValueChanged="OnYearChangedAsync" Label="Chọn năm" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
+                        @foreach (var y in _yearOptions)
+                        {
+                            <MudSelectItem T="int" Value="@y">Năm @y</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+        }
+        else if (_mode == "THANG")
+        {
+            <MudGrid Spacing="2" Class="align-center mb-4">
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="int" Value="_selectedYear" ValueChanged="OnYearChangedAsync" Label="Chọn năm" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth>
+                        @foreach (var y in _yearOptions)
+                        {
+                            <MudSelectItem T="int" Value="@y">Năm @y</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+        }
 
         <!-- 3 THẺ TỔNG HỢP -->
         <MudGrid Spacing="2" Class="mb-4">
@@ -118,7 +107,7 @@ else
         else if (_spending is not null && _spending.ChiTiet.Count > 0)
         {
             var maxVal = Math.Max(1m, _spending.ChiTiet.Max(x => x.TongTien));
-            <div class="mb-4">
+            <div class="mb-2">
                 @foreach (var row in _spending.ChiTiet)
                 {
                     var pct = (double)Math.Round(row.TongTien / maxVal * 100m, 1);
@@ -139,7 +128,7 @@ else
         }
         else
         {
-            <MudAlert Severity="Severity.Info" Dense="true">Chưa phát sinh chi tiêu sạc trong khoảng thời gian đã chọn.</MudAlert>
+            <MudAlert Severity="Severity.Info" Dense="true">Chưa phát sinh chi tiêu sạc trong thời gian này.</MudAlert>
         }
     </MudPaper>
 
@@ -185,14 +174,18 @@ else
     private CustomerSpendingReportDto? _spending;
     private string? _loai;
     private string _mode = "NGAY";
-    private int _customDays = 7;
-    private DateTime? _fromDate = DateTime.Today.AddDays(-13);
-    private DateTime? _toDate = DateTime.Today;
+    private int _selectedMonth = DateTime.Today.Month;
+    private int _selectedYear = DateTime.Today.Year;
+    private List<int> _yearOptions = [];
     private bool _loading;
     private bool _loadingStats;
 
     protected override async Task OnInitializedAsync()
     {
+        var currentYear = DateTime.Today.Year;
+        for (int y = currentYear; y >= Math.Max(2022, currentYear - 5); y--)
+            _yearOptions.Add(y);
+
         Sim.OnAlertOrCompleted += HandleRefreshAsync;
         await LoadAllAsync();
     }
@@ -221,9 +214,26 @@ else
     private async Task LoadSpendingAsync()
     {
         _loadingStats = true;
-        DateOnly? from = _fromDate.HasValue ? DateOnly.FromDateTime(_fromDate.Value) : null;
-        DateOnly? to = _toDate.HasValue ? DateOnly.FromDateTime(_toDate.Value) : null;
-        var res = await Api.GetMySpendingAsync(_mode, from, to, _mode == "TUY_CHON" ? _customDays : null);
+        DateOnly from;
+        DateOnly to;
+
+        if (_mode == "NGAY")
+        {
+            from = new DateOnly(_selectedYear, _selectedMonth, 1);
+            to = new DateOnly(_selectedYear, _selectedMonth, DateTime.DaysInMonth(_selectedYear, _selectedMonth));
+        }
+        else if (_mode == "THANG")
+        {
+            from = new DateOnly(_selectedYear, 1, 1);
+            to = new DateOnly(_selectedYear, 12, 31);
+        }
+        else // NAM
+        {
+            from = new DateOnly(2020, 1, 1);
+            to = new DateOnly(DateTime.Today.Year, 12, 31);
+        }
+
+        var res = await Api.GetMySpendingAsync(_mode, from, to);
         _loadingStats = false;
         if (res.Success && res.Data is not null)
             _spending = res.Data;
@@ -232,44 +242,21 @@ else
     private async Task ChangeModeAsync(string mode)
     {
         _mode = mode;
-        var today = DateTime.Today;
-        if (mode == "NGAY")
-        {
-            _fromDate = today.AddDays(-13);
-            _toDate = today;
-        }
-        else if (mode == "THANG")
-        {
-            _fromDate = new DateTime(today.Year, 1, 1);
-            _toDate = today;
-        }
-        else if (mode == "NAM")
-        {
-            _fromDate = new DateTime(Math.Max(2020, today.Year - 4), 1, 1);
-            _toDate = today;
-        }
-        else // TUY_CHON
-        {
-            var d = Math.Clamp(_customDays, 1, 3650);
-            _fromDate = today.AddDays(-(d - 1));
-            _toDate = today;
-        }
+        _selectedMonth = DateTime.Today.Month;
+        _selectedYear = DateTime.Today.Year;
         await LoadSpendingAsync();
     }
 
-    private async Task ApplyCustomDaysAsync()
+    private async Task OnMonthChangedAsync(int month)
     {
-        var d = Math.Clamp(_customDays, 1, 3650);
-        _customDays = d;
-        _toDate = DateTime.Today;
-        _fromDate = DateTime.Today.AddDays(-(d - 1));
+        _selectedMonth = month;
         await LoadSpendingAsync();
     }
 
-    private async Task QuickDaysAsync(int days)
+    private async Task OnYearChangedAsync(int year)
     {
-        _customDays = days;
-        await ApplyCustomDaysAsync();
+        _selectedYear = year;
+        await LoadSpendingAsync();
     }
 
     private async Task OnTypeChangedAsync(string? loai)
