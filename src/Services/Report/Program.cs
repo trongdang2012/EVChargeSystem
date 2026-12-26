@@ -311,4 +311,117 @@ reports.MapGet("/usage", async (
     });
 }).RequireAuthorization(p => p.RequireRole(Roles.QuanTri));
 
+// 5. GetMySpending: GET /reports/my-spending (Thống kê chi tiêu sạc của chính khách hàng)
+reports.MapGet("/my-spending", async (
+    HttpContext ctx,
+    string? cheDo,
+    DateOnly? tuNgay,
+    DateOnly? denNgay,
+    int? soNgay,
+    ReportDbContext db) =>
+{
+    var callerId = ctx.User.GetAccountId();
+    if (callerId is null) return Results.Unauthorized();
+
+    var mode = (cheDo ?? "NGAY").Trim().ToUpperInvariant();
+    var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+
+    DateOnly from;
+    DateOnly to = denNgay ?? today;
+
+    if (mode == "TUY_CHON")
+    {
+        if (tuNgay.HasValue)
+        {
+            from = tuNgay.Value;
+        }
+        else
+        {
+            var days = Math.Clamp(soNgay ?? 7, 1, 3650);
+            from = to.AddDays(-(days - 1));
+        }
+    }
+    else if (mode == "THANG")
+    {
+        from = tuNgay ?? new DateOnly(to.Year, 1, 1);
+    }
+    else if (mode == "NAM")
+    {
+        from = tuNgay ?? new DateOnly(Math.Max(2020, to.Year - 4), 1, 1);
+    }
+    else // NGAY
+    {
+        mode = "NGAY";
+        from = tuNgay ?? to.AddDays(-13);
+    }
+
+    if (from > to) (from, to) = (to, from);
+
+    var fromUtc = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddHours(-7);
+    var toUtc = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc).AddHours(-7);
+
+    var rows = await db.LichSuHoatDongs.AsNoTracking()
+        .Where(x => x.MaTaiKhoan == callerId.Value
+                    && (x.LoaiSuKien == "THANH_TOAN" || x.LoaiSuKien == "PHIEN_SAC")
+                    && (x.ThoiGianKetThuc ?? x.ThoiGianBatDau ?? x.ThoiDiemGhiNhan) >= fromUtc
+                    && (x.ThoiGianKetThuc ?? x.ThoiGianBatDau ?? x.ThoiDiemGhiNhan) <= toUtc)
+        .ToListAsync();
+
+    static DateTime ToVnTime(LichSuHoatDong r) =>
+        DateTime.SpecifyKind(r.ThoiGianKetThuc ?? r.ThoiGianBatDau ?? r.ThoiDiemGhiNhan, DateTimeKind.Utc).AddHours(7);
+
+    var payments = rows.Where(x => x.LoaiSuKien == "THANH_TOAN" && x.TrangThai == "THANH_CONG").ToList();
+    var sessions = rows.Where(x => x.LoaiSuKien == "PHIEN_SAC" && x.TrangThai is "HOAN_TAT" or "HOAN_THANH").ToList();
+
+    string GetKey(DateTime dt) => mode switch
+    {
+        "THANG" => dt.ToString("yyyy-MM"),
+        "NAM" => dt.ToString("yyyy"),
+        _ => dt.ToString("yyyy-MM-dd")
+    };
+
+    string FormatLabel(string key) => mode switch
+    {
+        "THANG" => DateTime.TryParseExact(key + "-01", "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var m)
+            ? m.ToString("MM/yyyy") : key,
+        "NAM" => key,
+        _ => DateTime.TryParseExact(key, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var d)
+            ? d.ToString("dd/MM/yyyy") : key
+    };
+
+    var allKeys = new HashSet<string>(
+        payments.Select(p => GetKey(ToVnTime(p)))
+        .Concat(sessions.Select(s => GetKey(ToVnTime(s)))));
+
+    var chiTiet = allKeys
+        .OrderBy(k => k, StringComparer.Ordinal)
+        .Select(k =>
+        {
+            var dayPay = payments.Where(p => GetKey(ToVnTime(p)) == k).ToList();
+            var daySes = sessions.Where(s => GetKey(ToVnTime(s)) == k).ToList();
+            return new
+            {
+                khoa = k,
+                nhan = FormatLabel(k),
+                tongTien = dayPay.Sum(x => x.SoTien ?? 0m),
+                soGiaoDich = dayPay.Count,
+                soPhienSac = daySes.Count,
+                dienNangKwh = daySes.Sum(x => x.DienNangKwh ?? 0m)
+            };
+        })
+        .ToList();
+
+    return Results.Ok(new
+    {
+        cheDo = mode,
+        tuNgay = from.ToString("yyyy-MM-dd"),
+        denNgay = to.ToString("yyyy-MM-dd"),
+        tongTienDaSac = payments.Sum(x => x.SoTien ?? 0m),
+        soGiaoDich = payments.Count,
+        soPhienSac = sessions.Count,
+        tongDienNangKwh = sessions.Sum(x => x.DienNangKwh ?? 0m),
+        chiTiet
+    });
+}).RequireAuthorization();
+
 app.Run();

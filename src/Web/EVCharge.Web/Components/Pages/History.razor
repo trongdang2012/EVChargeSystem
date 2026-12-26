@@ -8,27 +8,153 @@
 
 @if (!Auth.IsAuthenticated)
 {
-    <MudAlert Severity="Severity.Warning">Vui lòng <MudLink Href="/login">đăng nhập</MudLink> để xem lịch sử.</MudAlert>
+    <MudAlert Severity="Severity.Warning">Vui lòng <MudLink Href="/login">đăng nhập</MudLink> để xem lịch sử và thống kê chi tiêu.</MudAlert>
 }
 else
 {
     <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
-        <div>
-            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Lịch sử sạc &amp; Giao dịch</MudText>
-            <MudText Typo="Typo.body2">Dữ liệu tổng hợp từ Report Service (:5110)</MudText>
-        </div>
-        <div class="d-flex gap-2 align-center">
-            <MudSelect T="string" @bind-Value="_loai" Label="Loại sự kiện" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="min-width:170px;">
-                <MudSelectItem T="string" Value="@("PHIEN_SAC")">PHIEN_SAC</MudSelectItem>
-                <MudSelectItem T="string" Value="@("THANH_TOAN")">THANH_TOAN</MudSelectItem>
-                <MudSelectItem T="string" Value="@("DAT_CHO")">DAT_CHO</MudSelectItem>
-            </MudSelect>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadAsync" StartIcon="@Icons.Material.Filled.Refresh">Tải lại</MudButton>
-        </div>
+        <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Lịch sử sạc &amp; Thống kê chi tiêu</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadAllAsync" StartIcon="@Icons.Material.Filled.Refresh">
+            Tải lại
+        </MudButton>
     </div>
 
-    <MudPaper Class="pa-4 ev-card" Elevation="1">
-        <MudTable Items="_items" Hover="true" Loading="_loading">
+    <!-- KHỐI THỐNG KÊ CHI TIÊU SẠC CỦA KHÁCH HÀNG -->
+    <MudPaper Class="pa-4 pa-sm-5 ev-card mb-4" Elevation="0">
+        <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-3">
+            <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;">
+                Thống kê số tiền đã sạc
+            </MudText>
+            <div class="d-flex gap-2 flex-wrap">
+                <MudButton Size="Size.Small" Variant="@(_mode == "NGAY" ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                           OnClick="@(() => ChangeModeAsync("NGAY"))">Theo ngày</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_mode == "THANG" ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                           OnClick="@(() => ChangeModeAsync("THANG"))">Theo tháng</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_mode == "NAM" ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                           OnClick="@(() => ChangeModeAsync("NAM"))">Theo năm</MudButton>
+                <MudButton Size="Size.Small" Variant="@(_mode == "TUY_CHON" ? Variant.Filled : Variant.Outlined)" Color="Color.Secondary"
+                           OnClick="@(() => ChangeModeAsync("TUY_CHON"))">Số ngày tự chọn</MudButton>
+            </div>
+        </div>
+
+        <!-- BỘ LỌC THEO TỪNG CHẾ ĐỘ -->
+        <MudGrid Spacing="2" Class="align-center mb-4">
+            @if (_mode == "TUY_CHON")
+            {
+                <MudItem xs="6" sm="3">
+                    <MudNumericField T="int" @bind-Value="_customDays" Label="Số ngày gần nhất" Variant="Variant.Outlined"
+                                     Margin="Margin.Dense" Min="1" Max="3650" FullWidth />
+                </MudItem>
+                <MudItem xs="6" sm="3">
+                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ApplyCustomDaysAsync" FullWidth Style="height:40px;">
+                        Xem @_customDays ngày
+                    </MudButton>
+                </MudItem>
+            }
+            <MudItem xs="6" sm="3">
+                <MudDatePicker Label="Từ ngày" @bind-Date="_fromDate" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudDatePicker Label="Đến ngày" @bind-Date="_toDate" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            @if (_mode != "TUY_CHON")
+            {
+                <MudItem xs="12" sm="3">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadSpendingAsync"
+                               StartIcon="@Icons.Material.Filled.FilterAlt" Style="height:40px;" FullWidth>
+                        Áp dụng khoảng ngày
+                    </MudButton>
+                </MudItem>
+            }
+            else
+            {
+                <MudItem xs="12" sm="12">
+                    <div class="d-flex gap-2 flex-wrap align-center">
+                        <span style="font-size:12px; color:#64748B;">Chọn nhanh:</span>
+                        @foreach (var d in new[] { 3, 7, 15, 30, 90 })
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="@(_customDays == d ? Color.Primary : Color.Default)"
+                                     OnClick="@(() => QuickDaysAsync(d))" Style="cursor:pointer;">
+                                @d ngày
+                            </MudChip>
+                        }
+                    </div>
+                </MudItem>
+            }
+        </MudGrid>
+
+        <!-- 3 THẺ TỔNG HỢP -->
+        <MudGrid Spacing="2" Class="mb-4">
+            <MudItem xs="12" sm="4">
+                <div class="vf-stat-pill" style="background:#ECFEFF;">
+                    <div style="font-size:12px; color:#0E7490; font-weight:600;">Tổng tiền đã sạc</div>
+                    <div class="ev-mono" style="font-size:22px; font-weight:800; color:#0E7490;">
+                        @((_spending?.TongTienDaSac ?? 0m).ToString("N0")) đ
+                    </div>
+                </div>
+            </MudItem>
+            <MudItem xs="6" sm="4">
+                <div class="vf-stat-pill">
+                    <div style="font-size:12px; color:#475569; font-weight:600;">Điện năng đã nạp</div>
+                    <div class="ev-mono" style="font-size:20px; font-weight:800; color:#0E7C61;">
+                        @((_spending?.TongDienNangKwh ?? 0m).ToString("0.00")) kWh
+                    </div>
+                </div>
+            </MudItem>
+            <MudItem xs="6" sm="4">
+                <div class="vf-stat-pill">
+                    <div style="font-size:12px; color:#475569; font-weight:600;">Số giao dịch / Phiên</div>
+                    <div class="ev-mono" style="font-size:20px; font-weight:800; color:#0B192C;">
+                        @(_spending?.SoGiaoDich ?? 0) GD / @(_spending?.SoPhienSac ?? 0) phiên
+                    </div>
+                </div>
+            </MudItem>
+        </MudGrid>
+
+        @if (_loadingStats)
+        {
+            <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-3" />
+        }
+        else if (_spending is not null && _spending.ChiTiet.Count > 0)
+        {
+            var maxVal = Math.Max(1m, _spending.ChiTiet.Max(x => x.TongTien));
+            <div class="mb-4">
+                @foreach (var row in _spending.ChiTiet)
+                {
+                    var pct = (double)Math.Round(row.TongTien / maxVal * 100m, 1);
+                    <div class="mb-2">
+                        <div class="d-flex justify-space-between align-center" style="font-size:13px;">
+                            <span class="ev-mono" style="font-weight:700; color:#0B192C;">@row.Nhan</span>
+                            <span class="ev-mono" style="color:#0E7490; font-weight:700;">
+                                @row.TongTien.ToString("N0") đ
+                                <span style="color:#64748B; font-weight:500;">(@row.DienNangKwh.ToString("0.00") kWh • @row.SoGiaoDich GD)</span>
+                            </span>
+                        </div>
+                        <div style="height:8px; background:#E2E8F0; border-radius:4px; overflow:hidden; margin-top:4px;">
+                            <div style="width:@pct%; height:100%; background:linear-gradient(90deg,#0891B2,#0E7C61); border-radius:4px;"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Info" Dense="true">Chưa phát sinh chi tiêu sạc trong khoảng thời gian đã chọn.</MudAlert>
+        }
+    </MudPaper>
+
+    <!-- BẢNG CHI TIẾT LỊCH SỬ HOẠT ĐỘNG -->
+    <MudPaper Class="pa-4 ev-card" Elevation="0">
+        <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-3">
+            <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;">Chi tiết giao dịch &amp; phiên sạc</MudText>
+            <MudSelect T="string" Value="_loai" ValueChanged="OnTypeChangedAsync" Label="Loại sự kiện" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="min-width:170px;">
+                <MudSelectItem T="string" Value="@("PHIEN_SAC")">Phiên sạc</MudSelectItem>
+                <MudSelectItem T="string" Value="@("THANH_TOAN")">Thanh toán</MudSelectItem>
+                <MudSelectItem T="string" Value="@("DAT_CHO")">Đặt chỗ</MudSelectItem>
+            </MudSelect>
+        </div>
+
+        <MudTable Items="_items" Hover="true" Dense="true" Loading="_loading">
             <HeaderContent>
                 <MudTh>Thời điểm ghi nhận</MudTh>
                 <MudTh>Loại</MudTh>
@@ -39,7 +165,7 @@ else
                 <MudTh>Trạng thái</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd>@context.ThoiDiemGhiNhan.ToString("dd/MM/yyyy HH:mm:ss")</MudTd>
+                <MudTd>@context.ThoiDiemGhiNhan.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</MudTd>
                 <MudTd><MudChip T="string" Size="Size.Small" Color="@EvLabels.EventColor(context.LoaiSuKien)">@EvLabels.EventType(context.LoaiSuKien)</MudChip></MudTd>
                 <MudTd>#@context.MaThamChieu</MudTd>
                 <MudTd>Trạm #@context.MaTram @(context.MaTruSac.HasValue ? $"/ Trụ #{context.MaTruSac}" : "")</MudTd>
@@ -48,7 +174,7 @@ else
                 <MudTd><MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(context.TrangThai)">@EvLabels.Status(context.TrangThai)</MudChip></MudTd>
             </RowTemplate>
             <NoRecordsContent>
-                <MudText Class="pa-4">Chưa có lịch sử hoạt động. Hãy chạy một phiên sạc ở mục <b>Mô phỏng Xe &amp; Trụ sạc</b>!</MudText>
+                <MudText Class="pa-4">Chưa có lịch sử hoạt động nào.</MudText>
             </NoRecordsContent>
         </MudTable>
     </MudPaper>
@@ -56,24 +182,35 @@ else
 
 @code {
     private List<HistoryItemDto> _items = [];
+    private CustomerSpendingReportDto? _spending;
     private string? _loai;
+    private string _mode = "NGAY";
+    private int _customDays = 7;
+    private DateTime? _fromDate = DateTime.Today.AddDays(-13);
+    private DateTime? _toDate = DateTime.Today;
     private bool _loading;
+    private bool _loadingStats;
 
     protected override async Task OnInitializedAsync()
     {
         Sim.OnAlertOrCompleted += HandleRefreshAsync;
-        await LoadAsync();
+        await LoadAllAsync();
     }
 
     private async Task HandleRefreshAsync()
     {
-        await LoadAsync();
+        await LoadAllAsync();
         await InvokeAsync(StateHasChanged);
     }
 
-    private async Task LoadAsync()
+    private async Task LoadAllAsync()
     {
         if (!Auth.IsAuthenticated) return;
+        await Task.WhenAll(LoadHistoryAsync(), LoadSpendingAsync());
+    }
+
+    private async Task LoadHistoryAsync()
+    {
         _loading = true;
         var res = await Api.GetHistoryAsync(loai: _loai, page: 1, pageSize: 50);
         _loading = false;
@@ -81,12 +218,65 @@ else
             _items = res.Data.Items;
     }
 
-    public void Dispose() => Sim.OnAlertOrCompleted -= HandleRefreshAsync;
-
-    private static Color GetStatusColor(string? status) => (status ?? "").ToUpperInvariant() switch
+    private async Task LoadSpendingAsync()
     {
-        "THAT_BAI" or "BI_HUY" or "LOI" => Color.Error,
-        "CHO_XU_LY" or "CHUA_THANH_TOAN" => Color.Warning,
-        _ => Color.Success
-    };
+        _loadingStats = true;
+        DateOnly? from = _fromDate.HasValue ? DateOnly.FromDateTime(_fromDate.Value) : null;
+        DateOnly? to = _toDate.HasValue ? DateOnly.FromDateTime(_toDate.Value) : null;
+        var res = await Api.GetMySpendingAsync(_mode, from, to, _mode == "TUY_CHON" ? _customDays : null);
+        _loadingStats = false;
+        if (res.Success && res.Data is not null)
+            _spending = res.Data;
+    }
+
+    private async Task ChangeModeAsync(string mode)
+    {
+        _mode = mode;
+        var today = DateTime.Today;
+        if (mode == "NGAY")
+        {
+            _fromDate = today.AddDays(-13);
+            _toDate = today;
+        }
+        else if (mode == "THANG")
+        {
+            _fromDate = new DateTime(today.Year, 1, 1);
+            _toDate = today;
+        }
+        else if (mode == "NAM")
+        {
+            _fromDate = new DateTime(Math.Max(2020, today.Year - 4), 1, 1);
+            _toDate = today;
+        }
+        else // TUY_CHON
+        {
+            var d = Math.Clamp(_customDays, 1, 3650);
+            _fromDate = today.AddDays(-(d - 1));
+            _toDate = today;
+        }
+        await LoadSpendingAsync();
+    }
+
+    private async Task ApplyCustomDaysAsync()
+    {
+        var d = Math.Clamp(_customDays, 1, 3650);
+        _customDays = d;
+        _toDate = DateTime.Today;
+        _fromDate = DateTime.Today.AddDays(-(d - 1));
+        await LoadSpendingAsync();
+    }
+
+    private async Task QuickDaysAsync(int days)
+    {
+        _customDays = days;
+        await ApplyCustomDaysAsync();
+    }
+
+    private async Task OnTypeChangedAsync(string? loai)
+    {
+        _loai = loai;
+        await LoadHistoryAsync();
+    }
+
+    public void Dispose() => Sim.OnAlertOrCompleted -= HandleRefreshAsync;
 }

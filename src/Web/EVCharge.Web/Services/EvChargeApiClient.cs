@@ -26,6 +26,8 @@ public record RevenueDetailDto(string Ngay, decimal DoanhThu, int SoGiaoDich);
 public record RevenueReportDto(string TuNgay, string DenNgay, decimal TongDoanhThu, int SoGiaoDich, List<RevenueDetailDto> ChiTiet);
 public record UsageDetailDto(string Ngay, int SoLuotDatCho, int SoPhienSac, decimal TongDienNangKwh, int TongPhutSuDung);
 public record UsageReportDto(string TuNgay, string DenNgay, int SoLuotDatCho, int SoPhienSac, int TongPhutSuDung, decimal TongDienNangKwh, List<UsageDetailDto> ChiTiet);
+public record CustomerSpendingItemDto(string Khoa, string Nhan, decimal TongTien, int SoGiaoDich, int SoPhienSac, decimal DienNangKwh);
+public record CustomerSpendingReportDto(string CheDo, string TuNgay, string DenNgay, decimal TongTienDaSac, int SoGiaoDich, int SoPhienSac, decimal TongDienNangKwh, List<CustomerSpendingItemDto> ChiTiet);
 public record ServiceHealthItemDto(string Key, string Name, int Port, string Owner, bool Online, long LatencyMs);
 public record ServiceHealthMatrixDto(DateTime CheckedAtUtc, int Total, int OnlineCount, List<ServiceHealthItemDto> Services);
 public record TariffItemDto(long MaDonGia, long? MaTram, string TenDonGia, string LoaiTru, string KhungGio, string? GioBatDau, string? GioKetThuc, decimal DonGiaKwh, decimal PhiThoiGianMoiPhut, decimal PhiDichVu, string TrangThai, string? MoTa);
@@ -283,6 +285,15 @@ public class EvChargeApiClient
         if (maTruSac.HasValue) list.Add($"maTruSac={maTruSac.Value}");
         var qs = list.Count > 0 ? "?" + string.Join("&", list) : "";
         return SendAsync<UsageReportDto>(HttpMethod.Get, $"/api/v1/reports/usage{qs}");
+    }
+
+    public Task<ApiResult<CustomerSpendingReportDto>> GetMySpendingAsync(string cheDo = "NGAY", DateOnly? tuNgay = null, DateOnly? denNgay = null, int? soNgay = null)
+    {
+        var list = new List<string> { $"cheDo={Uri.EscapeDataString(cheDo)}" };
+        if (tuNgay.HasValue) list.Add($"tuNgay={tuNgay.Value:yyyy-MM-dd}");
+        if (denNgay.HasValue) list.Add($"denNgay={denNgay.Value:yyyy-MM-dd}");
+        if (soNgay.HasValue) list.Add($"soNgay={soNgay.Value}");
+        return SendAsync<CustomerSpendingReportDto>(HttpMethod.Get, $"/api/v1/reports/my-spending?{string.Join("&", list)}");
     }
 
     // ---------------- NOTIFICATION ----------------
