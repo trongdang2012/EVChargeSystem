@@ -112,13 +112,21 @@
 
     <MudMainContent Style="min-height:100vh; background-color:#F3F6FA; padding-top: var(--mud-appbar-height, 64px);">
         <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-3 pa-sm-4 pa-md-6">
-            @Body
+            @if (!_authReady)
+            {
+                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-4" />
+            }
+            else
+            {
+                @Body
+            }
         </MudContainer>
     </MudMainContent>
 </MudLayout>
 
 @code {
     private bool _drawerOpen = true;
+    private bool _authReady;
 
     private readonly MudTheme _theme = new()
     {
@@ -153,6 +161,7 @@
 
     protected override void OnInitialized()
     {
+        _authReady = Auth.IsAuthenticated;
         Auth.OnChange += HandleStateChanged;
         Sim.OnUpdated += HandleStateChanged;
         Sim.OnAlertOrCompleted += HandleSimCompletedAsync;
@@ -165,6 +174,7 @@
         if (firstRender)
         {
             await Auth.InitializeAsync();
+            _authReady = true;
             if (Auth.IsAuthenticated)
             {
                 await Api.RefreshUnreadCountAsync();
