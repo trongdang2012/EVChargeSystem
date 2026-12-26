@@ -12,9 +12,6 @@
         <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">
             Tìm kiếm Trạm sạc &amp; Đặt giữ chỗ
         </MudText>
-        <MudText Typo="Typo.body2" Style="color:#64748B;">
-            Tra cứu trực tiếp từ dịch vụ Trạm sạc (Station :5103), xem bản đồ và đặt trụ qua Reservation (:5105)
-        </MudText>
     </div>
     <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="/reservations" StartIcon="@Icons.Material.Filled.EventAvailable">
         Lịch đặt chỗ của tôi
@@ -179,7 +176,7 @@
         }
         else
         {
-            Snackbar.Add(res.ErrorMessage ?? "Chưa kết nối được tới Station Service (:5103).", Severity.Warning);
+            Snackbar.Add(res.ErrorMessage ?? "Chưa tải được danh sách trạm sạc lúc này.", Severity.Warning);
         }
     }
 

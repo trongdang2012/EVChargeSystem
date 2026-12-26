@@ -13,8 +13,7 @@ else
 {
     <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
         <div>
-            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Quản lý Đơn giá sạc (Tariff Service :5107)</MudText>
-            <MudText Typo="Typo.body2" Style="color:#64748B;">Cấu hình giá điện theo loại trụ (Thường / Nhanh) và khung giờ cao điểm / thấp điểm</MudText>
+            <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">Quản lý Đơn giá sạc</MudText>
         </div>
         <div class="d-flex gap-2">
             <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">Tải lại</MudButton>
@@ -96,7 +95,7 @@ else
                 <MudTd><MudChip T="string" Size="Size.Small" Color="@EvLabels.StatusColor(context.TrangThai)">@EvLabels.Status(context.TrangThai)</MudChip></MudTd>
             </RowTemplate>
             <NoRecordsContent>
-                <MudText Class="pa-4">Chưa lấy được danh sách đơn giá (hãy đảm bảo dịch vụ Tariff :5107 đang chạy).</MudText>
+                <MudText Class="pa-4">Chưa có dữ liệu đơn giá nào.</MudText>
             </NoRecordsContent>
         </MudTable>
     </MudPaper>

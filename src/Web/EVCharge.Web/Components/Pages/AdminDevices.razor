@@ -14,9 +14,8 @@ else
     <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
         <div>
             <MudText Typo="Typo.h5" Color="Color.Secondary" Style="font-weight:800;">
-                Quản lý Trạm sạc (Station :5103) &amp; Giám sát Thiết bị (Device :5104)
+                Quản lý Trạm sạc &amp; Giám sát Thiết bị
             </MudText>
-            <MudText Typo="Typo.body2" Style="color:#64748B;">Theo dõi trạng thái trụ sạc thời gian thực, thông số điện áp/dòng/nhiệt độ và quét mất kết nối</MudText>
         </div>
         <div class="d-flex gap-2">
             <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.WifiTetheringOff" OnClick="ScanOfflineAsync">
@@ -41,7 +40,7 @@ else
     }
 
     <MudPaper Class="pa-4 mb-4 ev-card" Elevation="0">
-        <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;" Class="mb-3">Giám sát Trụ sạc (Device Service :5104)</MudText>
+        <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;" Class="mb-3">Giám sát Trụ sạc</MudText>
         <MudTable Items="_devices" Hover="true" Dense="true" Loading="_loading">
             <HeaderContent>
                 <MudTh>Trụ / Trạm</MudTh>
@@ -68,7 +67,7 @@ else
     </MudPaper>
 
     <MudPaper Class="pa-4 ev-card" Elevation="0">
-        <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;" Class="mb-3">Danh sách Trạm sạc (Station Service :5103)</MudText>
+        <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;" Class="mb-3">Danh sách Trạm sạc</MudText>
         <MudTable Items="_stations" Hover="true" Dense="true">
             <HeaderContent>
                 <MudTh>Mã</MudTh>

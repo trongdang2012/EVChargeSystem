@@ -32,7 +32,7 @@
                     <div class="d-flex justify-space-between align-center mb-2">
                         <span style="font-size:12px; color:#94A3B8; font-weight:700;">TRẠNG THÁI GATEWAY</span>
                         <MudChip T="string" Size="Size.Small" Color="@(_gatewayUp ? Color.Success : Color.Error)">
-                            @(_gatewayUp ? "Online :5100" : "Offline")
+                            @(_gatewayUp ? "Trực tuyến" : "Ngoại tuyến")
                         </MudChip>
                     </div>
                     <div class="d-flex justify-space-between align-center mb-2">
@@ -107,7 +107,7 @@
         <div class="d-flex justify-space-between align-center mb-3 flex-wrap gap-2">
             <div>
                 <MudText Typo="Typo.h6" Color="Color.Secondary" Style="font-weight:800;">
-                    Giám sát sức khỏe 11 dịch vụ hệ thống (Gateway :5100)
+                    Giám sát sức khỏe 11 dịch vụ hệ thống
                 </MudText>
                 <MudText Typo="Typo.caption" Style="color:#64748B;">
                     @(_healthMatrix is null ? "Đang kiểm tra trạng thái các dịch vụ..." : $"Đang hoạt động: {_healthMatrix.OnlineCount}/{_healthMatrix.Total} dịch vụ • Kiểm tra lúc {_healthMatrix.CheckedAtUtc.ToLocalTime():HH:mm:ss}")
@@ -251,7 +251,7 @@ else
                     <div class="d-flex justify-space-between align-center mb-2">
                         <span style="font-size:12px; color:#94A3B8; font-weight:700;">TRẠNG THÁI GATEWAY</span>
                         <MudChip T="string" Size="Size.Small" Color="@(_gatewayUp ? Color.Success : Color.Error)">
-                            @(_gatewayUp ? "Online :5100" : "Offline")
+                            @(_gatewayUp ? "Trực tuyến" : "Ngoại tuyến")
                         </MudChip>
                     </div>
                     <div class="d-flex justify-space-between align-center mb-2">
